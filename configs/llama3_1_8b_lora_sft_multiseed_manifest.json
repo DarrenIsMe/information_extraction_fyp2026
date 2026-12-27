@@ -1,0 +1,84 @@
+{
+  "experiment": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed",
+  "base_model": "meta-llama/Llama-3.1-8B-Instruct",
+  "baseline_config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch.yaml",
+  "train_file": "data/sft/direct_json_v2/train_chat.jsonl",
+  "dev_file": "data/sft/direct_json_v2/dev_chat.jsonl",
+  "official_validation_file": "data/processed/force_2025/validation.csv",
+  "expected_counts": {
+    "train": 2855,
+    "dev": 317,
+    "official_validation": 357
+  },
+  "sha256": {
+    "train": "527da5d857b18f5a1d5f8c4414e3dcea86fc8b8e4b0957fb3a4e83585ddd0f6c",
+    "dev": "1b1a12db35e4e22f36e50e4a92ba8895ac28325093a073401131a99c9c50c7cf",
+    "official_validation": "c2782aa261d525e2e6b773762e4774b085c80cc321923418a8c2d3c786528189"
+  },
+  "evaluation_controls": {
+    "split": "validation",
+    "processed_dir": "data/processed/force_2025",
+    "n_examples": 357,
+    "prompt_mode": "zero_shot",
+    "fewshot_example_count": 0,
+    "do_sample": false,
+    "max_new_tokens": 256,
+    "max_input_tokens": 3072,
+    "missing_value": null
+  },
+  "seeds": [
+    {
+      "seed": 42,
+      "config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed42.yaml",
+      "training_output": "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch_multiseed/seed42",
+      "evaluation_output": "outputs/llama3_1_8b_lora_sft_eval/direct_json_v2_response_only_full_1epoch_multiseed/seed42",
+      "run_name": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed42_validation"
+    },
+    {
+      "seed": 123,
+      "config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed123.yaml",
+      "training_output": "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch_multiseed/seed123",
+      "evaluation_output": "outputs/llama3_1_8b_lora_sft_eval/direct_json_v2_response_only_full_1epoch_multiseed/seed123",
+      "run_name": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed123_validation"
+    },
+    {
+      "seed": 456,
+      "config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed456.yaml",
+      "training_output": "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch_multiseed/seed456",
+      "evaluation_output": "outputs/llama3_1_8b_lora_sft_eval/direct_json_v2_response_only_full_1epoch_multiseed/seed456",
+      "run_name": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed456_validation"
+    },
+    {
+      "seed": 789,
+      "config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed789.yaml",
+      "training_output": "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch_multiseed/seed789",
+      "evaluation_output": "outputs/llama3_1_8b_lora_sft_eval/direct_json_v2_response_only_full_1epoch_multiseed/seed789",
+      "run_name": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed789_validation"
+    },
+    {
+      "seed": 2026,
+      "config": "configs/llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed2026.yaml",
+      "training_output": "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch_multiseed/seed2026",
+      "evaluation_output": "outputs/llama3_1_8b_lora_sft_eval/direct_json_v2_response_only_full_1epoch_multiseed/seed2026",
+      "run_name": "llama3_1_8b_lora_sft_direct_json_v2_response_only_full_1epoch_multiseed_seed2026_validation"
+    }
+  ],
+  "historical_baseline": {
+    "label": "historical_baseline",
+    "included_in_new_five_seed_statistics": false,
+    "source_evaluation": "outputs/lora_sft_eval/direct_json_v2_response_only_full_1epoch_maxnew256/lora_sft_direct_json_v2_response_only_full_1epoch_validation_evaluation.csv",
+    "source_summary": "outputs/lora_sft_eval/direct_json_v2_response_only_full_1epoch_maxnew256/lora_sft_direct_json_v2_response_only_full_1epoch_validation_evaluation_summary.csv",
+    "metrics": {
+      "food_safety_event_exact_f1": 0.9663865546218487,
+      "organization_exact_f1": 0.9052631578947369,
+      "product_exact_f1": 0.7845884413309983,
+      "cause_exact_f1": 0.6352201257861636,
+      "disease_exact_f1": 0.7582205029013539,
+      "number_of_people_affected_exact_f1": 0.6430678466076696,
+      "location_exact_f1": 0.6819571865443425,
+      "task1_exact_f1": 0.9663865546218487,
+      "task2_average_exact_f1": 0.7347195435108774,
+      "seven_field_average_exact_f1": 0.7678148308124447
+    }
+  }
+}

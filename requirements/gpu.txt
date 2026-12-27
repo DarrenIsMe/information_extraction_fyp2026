@@ -1,0 +1,16 @@
+# Reconstructed historical GPU environment. See docs/reproducibility.md.
+# Install the appropriate PyTorch 2.4.1 CUDA 12.1 build separately first.
+torch==2.4.1
+transformers==4.46.3
+accelerate==1.1.1
+peft==0.13.2
+trl==0.12.2
+datasets==3.1.0
+bitsandbytes==0.44.1
+pandas==2.3.3
+scikit-learn==1.7.2
+PyYAML>=6,<7
+openpyxl>=3.1,<4
+requests>=2.32,<3
+sentencepiece>=0.2,<1
+jupyterlab>=4,<5

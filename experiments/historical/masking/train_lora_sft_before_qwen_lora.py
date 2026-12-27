@@ -1,0 +1,890 @@
+"""
+Train a LoRA/QLoRA adapter on the direct JSON SFT dataset.
+
+This script is intended for Kaggle, Colab, or a machine with a stronger CUDA GPU.
+Local training on a GTX 1660 SUPER is not recommended for Llama 3.1 8B.
+
+Example setup on a fresh notebook/runtime:
+    pip install -U transformers datasets peft trl accelerate bitsandbytes pyyaml
+    huggingface-cli login  # may be needed for gated Llama models
+
+Example run:
+    python scripts/train_lora_sft.py --config configs/lora_sft_direct_json_v1.yaml
+
+This script trains on data/sft/direct_json_v2/train_chat.jsonl and monitors
+data/sft/direct_json_v2/dev_chat.jsonl. It does not use official validation or
+test data.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+import shutil
+import statistics
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+
+REQUIRED_FIELDS = [
+    "food_safety_event",
+    "organization",
+    "product",
+    "cause",
+    "disease",
+    "number_of_people_affected",
+    "location",
+]
+
+
+LLAMA3_TRAINING_CHAT_TEMPLATE = """{{ bos_token }}
+{% for message in messages %}
+{% if message['role'] == 'assistant' %}
+{% generation %}<|start_header_id|>{{ message['role'] }}<|end_header_id|>
+
+{{ message['content'] | trim }}<|eot_id|>{% endgeneration %}
+{% else %}
+<|start_header_id|>{{ message['role'] }}<|end_header_id|>
+
+{{ message['content'] | trim }}<|eot_id|>
+{% endif %}
+{% endfor %}
+{% if add_generation_prompt %}<|start_header_id|>assistant<|end_header_id|>
+
+{% endif %}"""
+
+
+@dataclass
+class TrainConfig:
+    model_name: str = "meta-llama/Llama-3.1-8B-Instruct"
+    train_file: str = "data/sft/direct_json_v2/train_chat.jsonl"
+    dev_file: str = "data/sft/direct_json_v2/dev_chat.jsonl"
+    output_dir: str = "outputs/lora_sft/direct_json_v2/"
+
+    max_seq_length: int = 4096
+    num_train_epochs: float = 1
+    per_device_train_batch_size: int = 1
+    per_device_eval_batch_size: int = 1
+    gradient_accumulation_steps: int = 8
+    learning_rate: float = 2e-4
+    warmup_ratio: float = 0.03
+    lr_scheduler_type: str = "cosine"
+    logging_steps: int = 10
+    save_strategy: str = "steps"
+    save_steps: int = 100
+    eval_strategy: str = "steps"
+    eval_steps: int = 100
+    save_total_limit: int = 2
+    packing: bool = False
+    gradient_checkpointing: bool = True
+    seed: int = 42
+    report_to: str = "none"
+
+    use_4bit: bool = True
+    bnb_4bit_quant_type: str = "nf4"
+    bnb_4bit_compute_dtype: str = "auto"
+
+    lora_r: int = 16
+    lora_alpha: int = 32
+    lora_dropout: float = 0.05
+    use_all_linear: bool = False
+    target_modules: list[str] | str = None
+
+    response_only_loss: bool = True
+    response_only_loss_method: str = "assistant_only"
+    response_template: str | None = "<|start_header_id|>assistant<|end_header_id|>\n\n"
+
+    max_train_samples: int | None = None
+    max_eval_samples: int | None = None
+    max_steps: int | None = None
+    validate_only: bool = False
+
+    resume_from_checkpoint: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.target_modules is None:
+            self.target_modules = [
+                "q_proj",
+                "k_proj",
+                "v_proj",
+                "o_proj",
+                "gate_proj",
+                "up_proj",
+                "down_proj",
+            ]
+        for name in ["max_train_samples", "max_eval_samples", "max_steps"]:
+            value = getattr(self, name)
+            if value is not None and value <= 0:
+                raise ValueError(f"{name} must be a positive integer when set")
+
+
+def str_to_bool(value: str | bool | None) -> bool | None:
+    if value is None or isinstance(value, bool):
+        return value
+    normalized = value.strip().lower()
+    if normalized in {"true", "1", "yes", "y"}:
+        return True
+    if normalized in {"false", "0", "no", "n"}:
+        return False
+    raise argparse.ArgumentTypeError(f"Expected a boolean value, got: {value}")
+
+
+def load_yaml_config(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise FileNotFoundError(f"Config file not found: {path}")
+    try:
+        import yaml
+    except ImportError as exc:
+        raise ImportError("PyYAML is required to read YAML configs. Install with: pip install pyyaml") from exc
+
+    with path.open("r", encoding="utf-8") as f:
+        loaded = yaml.safe_load(f) or {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"Config must be a YAML mapping: {path}")
+    return loaded
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Train a LoRA/QLoRA adapter for direct JSON SFT.")
+    parser.add_argument("--config", type=str, default="configs/lora_sft_direct_json_v1.yaml")
+    parser.add_argument("--model_name", type=str, default=None)
+    parser.add_argument("--train_file", type=str, default=None)
+    parser.add_argument("--dev_file", type=str, default=None)
+    parser.add_argument("--output_dir", type=str, default=None)
+    parser.add_argument("--max_seq_length", type=int, default=None)
+    parser.add_argument("--num_train_epochs", type=float, default=None)
+    parser.add_argument("--learning_rate", type=float, default=None)
+    parser.add_argument("--use_4bit", type=str_to_bool, default=None)
+    parser.add_argument("--max_train_samples", type=int, default=None)
+    parser.add_argument("--max_eval_samples", type=int, default=None)
+    parser.add_argument("--max_steps", type=int, default=None)
+    parser.add_argument("--validate_only", type=str_to_bool, default=None)
+    parser.add_argument("--resume_from_checkpoint", type=str, default=None)
+    return parser.parse_args()
+
+
+def build_config(args: argparse.Namespace) -> tuple[TrainConfig, dict[str, Any]]:
+    config_path = Path(args.config)
+    raw_config = load_yaml_config(config_path)
+    config_data = asdict(TrainConfig())
+    config_data.update(raw_config)
+
+    cli_overrides = {
+        "model_name": args.model_name,
+        "train_file": args.train_file,
+        "dev_file": args.dev_file,
+        "output_dir": args.output_dir,
+        "max_seq_length": args.max_seq_length,
+        "num_train_epochs": args.num_train_epochs,
+        "learning_rate": args.learning_rate,
+        "use_4bit": args.use_4bit,
+        "max_train_samples": args.max_train_samples,
+        "max_eval_samples": args.max_eval_samples,
+        "max_steps": args.max_steps,
+        "validate_only": args.validate_only,
+        "resume_from_checkpoint": args.resume_from_checkpoint,
+    }
+    for key, value in cli_overrides.items():
+        if value is not None:
+            config_data[key] = value
+
+    return TrainConfig(**config_data), raw_config
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows = []
+    with path.open("r", encoding="utf-8") as f:
+        for line_no, line in enumerate(f, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid JSONL row in {path} at line {line_no}: {exc}") from exc
+            rows.append(row)
+    return rows
+
+
+def get_assistant_content(messages: list[dict[str, Any]]) -> str:
+    assistant_messages = [msg for msg in messages if msg.get("role") == "assistant"]
+    if len(assistant_messages) != 1:
+        raise ValueError(f"Expected exactly one assistant message, found {len(assistant_messages)}")
+    content = assistant_messages[0].get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Assistant content must be a non-empty JSON string")
+    return content.strip()
+
+
+def validate_assistant_json(content: str) -> None:
+    try:
+        parsed = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Assistant content is not valid JSON: {exc}") from exc
+
+    if not isinstance(parsed, dict):
+        raise ValueError("Assistant JSON must be an object")
+
+    actual_keys = set(parsed.keys())
+    expected_keys = set(REQUIRED_FIELDS)
+    if actual_keys != expected_keys:
+        missing = sorted(expected_keys - actual_keys)
+        extra = sorted(actual_keys - expected_keys)
+        raise ValueError(f"Assistant JSON schema mismatch. Missing={missing}, extra={extra}")
+
+    bad_types = {key: type(value).__name__ for key, value in parsed.items() if not isinstance(value, str)}
+    if bad_types:
+        raise ValueError(f"Assistant JSON values must all be strings. Bad types={bad_types}")
+
+
+def validate_dataset_rows(rows: list[dict[str, Any]], split_name: str) -> None:
+    if not rows:
+        raise ValueError(f"{split_name} dataset is empty")
+
+    for idx, row in enumerate(rows):
+        messages = row.get("messages")
+        if not isinstance(messages, list) or not messages:
+            raise ValueError(f"{split_name} row {idx} has missing/invalid messages")
+        for msg in messages:
+            if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
+                raise ValueError(f"{split_name} row {idx} has malformed message: {msg}")
+            if not isinstance(msg["content"], str):
+                raise ValueError(f"{split_name} row {idx} message content must be a string")
+        validate_assistant_json(get_assistant_content(messages))
+
+
+def limit_rows(rows: list[dict[str, Any]], max_samples: int | None, split_name: str) -> list[dict[str, Any]]:
+    if max_samples is None:
+        return rows
+    limited_rows = rows[:max_samples]
+    print(
+        f"SMOKE TEST: using first {len(limited_rows)} {split_name} rows "
+        f"out of {len(rows)} validated rows."
+    )
+    return limited_rows
+
+
+def format_messages(messages: list[dict[str, str]], tokenizer: Any) -> str:
+    if hasattr(tokenizer, "apply_chat_template") and tokenizer.chat_template:
+        return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=False)
+
+    parts = []
+    for msg in messages:
+        role = msg.get("role", "unknown").strip().lower()
+        content = msg.get("content", "")
+        parts.append(f"<|{role}|>\n{content}")
+    return "\n\n".join(parts).strip()
+
+
+def apply_llama3_training_chat_template(tokenizer: Any) -> None:
+    if not hasattr(tokenizer, "chat_template"):
+        raise RuntimeError(
+            "Assistant-only loss was requested, but this tokenizer does not expose chat_template. "
+            "Cannot apply the training-compatible Llama 3 chat template."
+        )
+    if not hasattr(tokenizer, "apply_chat_template"):
+        raise RuntimeError(
+            "Assistant-only loss was requested, but this tokenizer does not support apply_chat_template. "
+            "Cannot apply the training-compatible Llama 3 chat template."
+        )
+    if not getattr(tokenizer, "bos_token", None):
+        raise RuntimeError(
+            "Assistant-only loss was requested, but tokenizer.bos_token is missing. "
+            "Cannot apply the Llama 3 training-compatible chat template safely."
+        )
+
+    tokenizer.chat_template = LLAMA3_TRAINING_CHAT_TEMPLATE
+    if "{% generation %}" not in tokenizer.chat_template or "{% endgeneration %}" not in tokenizer.chat_template:
+        raise RuntimeError(
+            "Assistant-only loss was requested, but the applied chat template is missing "
+            "generation markers required by TRL."
+        )
+
+    try:
+        tokenizer.apply_chat_template(
+            [
+                {"role": "user", "content": "Template compatibility check."},
+                {"role": "assistant", "content": '{"food_safety_event":"N/A"}'},
+            ],
+            tokenize=False,
+            add_generation_prompt=False,
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            "Assistant-only loss was requested, but the Llama 3 training-compatible chat "
+            f"template could not be rendered by the tokenizer: {exc}"
+        ) from exc
+
+    print("Applied Llama 3 training-compatible chat template with generation markers for assistant-only loss.")
+
+
+def preview_and_length_stats(rows: list[dict[str, Any]], tokenizer: Any, max_seq_length: int) -> dict[str, Any]:
+    sample_rows = rows[:100]
+    token_lengths = []
+    formatted_preview = ""
+
+    for idx, row in enumerate(sample_rows):
+        formatted = format_messages(row["messages"], tokenizer)
+        if idx == 0:
+            formatted_preview = formatted
+        token_lengths.append(len(tokenizer(formatted, add_special_tokens=False)["input_ids"]))
+
+    exceed_count = sum(length > max_seq_length for length in token_lengths)
+    stats = {
+        "sample_size": len(token_lengths),
+        "min_tokens": min(token_lengths),
+        "median_tokens": statistics.median(token_lengths),
+        "mean_tokens": statistics.mean(token_lengths),
+        "max_tokens": max(token_lengths),
+        "exceed_max_seq_length": exceed_count,
+    }
+
+    print("\nFormatted training example preview:")
+    print("-" * 80)
+    print(formatted_preview[:3000])
+    if len(formatted_preview) > 3000:
+        print("\n[preview truncated]")
+    print("-" * 80)
+    print(f"Token length stats from first {stats['sample_size']} training rows: {stats}")
+    if exceed_count:
+        print(f"WARNING: {exceed_count} sampled rows exceed max_seq_length={max_seq_length}.")
+    return stats
+
+
+def print_gpu_diagnostics(torch: Any) -> dict[str, Any]:
+    cuda_available = torch.cuda.is_available()
+    diagnostics = {
+        "cuda_available": bool(cuda_available),
+        "gpu_name": None,
+        "total_vram_gb": None,
+        "bf16_supported": False,
+    }
+
+    print(f"torch.cuda.is_available(): {cuda_available}")
+    if cuda_available:
+        device_idx = torch.cuda.current_device()
+        props = torch.cuda.get_device_properties(device_idx)
+        diagnostics["gpu_name"] = props.name
+        diagnostics["total_vram_gb"] = round(props.total_memory / (1024**3), 2)
+        diagnostics["bf16_supported"] = bool(torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported())
+        print(f"GPU: {props.name}")
+        print(f"Total VRAM: {diagnostics['total_vram_gb']} GB")
+        print(f"bf16 supported: {diagnostics['bf16_supported']}")
+        if diagnostics["total_vram_gb"] < 16:
+            print("WARNING: VRAM is likely too small for comfortable Llama 3.1 8B QLoRA training.")
+    else:
+        print("WARNING: CUDA is not available. CPU training for this model is not recommended.")
+
+    return diagnostics
+
+
+def choose_compute_dtype(config: TrainConfig, torch: Any) -> Any:
+    requested = str(config.bnb_4bit_compute_dtype).lower()
+    if requested == "auto":
+        return torch.bfloat16 if torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported() else torch.float16
+    if requested in {"bfloat16", "bf16"}:
+        return torch.bfloat16
+    if requested in {"float16", "fp16"}:
+        return torch.float16
+    if requested in {"float32", "fp32"}:
+        return torch.float32
+    raise ValueError(f"Unsupported bnb_4bit_compute_dtype: {config.bnb_4bit_compute_dtype}")
+
+
+def save_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def import_training_dependencies() -> dict[str, Any]:
+    try:
+        import torch
+        from datasets import load_dataset
+        from peft import LoraConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, TrainingArguments
+        from trl import SFTTrainer
+        try:
+            from trl import DataCollatorForCompletionOnlyLM
+        except ImportError:
+            DataCollatorForCompletionOnlyLM = None
+    except ImportError as exc:
+        raise ImportError(
+            "Missing training dependency. Install with: "
+            "pip install -U transformers datasets peft trl accelerate bitsandbytes pyyaml"
+        ) from exc
+
+    deps = {
+        "torch": torch,
+        "load_dataset": load_dataset,
+        "LoraConfig": LoraConfig,
+        "AutoModelForCausalLM": AutoModelForCausalLM,
+        "AutoTokenizer": AutoTokenizer,
+        "BitsAndBytesConfig": BitsAndBytesConfig,
+        "TrainingArguments": TrainingArguments,
+        "SFTTrainer": SFTTrainer,
+    }
+
+    try:
+        from trl import SFTConfig
+
+        deps["SFTConfig"] = SFTConfig
+        deps["DataCollatorForCompletionOnlyLM"] = DataCollatorForCompletionOnlyLM
+    except ImportError:
+        deps["SFTConfig"] = None
+
+    return deps
+
+
+def get_sft_config_params(SFTConfig: Any) -> set[str]:
+    import inspect
+
+    if SFTConfig is None:
+        return set()
+    return set(inspect.signature(SFTConfig.__init__).parameters)
+
+
+def resolve_response_loss_settings(config: TrainConfig, deps: dict[str, Any], dataset_columns: list[str]) -> dict[str, Any]:
+    requested = bool(config.response_only_loss)
+    method = str(config.response_only_loss_method or "assistant_only").strip().lower()
+    sft_params = get_sft_config_params(deps.get("SFTConfig"))
+    has_messages = "messages" in dataset_columns
+    has_prompt_completion = "prompt" in dataset_columns and "completion" in dataset_columns
+
+    settings = {
+        "response_only_loss_requested": requested,
+        "response_only_loss_method": "full_conversation",
+        "assistant_only_loss_used": False,
+        "completion_only_loss_used": False,
+        "full_conversation_loss_used": True,
+        "use_raw_chat_dataset": False,
+        "data_collator_completion_only_used": False,
+    }
+
+    if not requested:
+        return settings
+
+    if method in {"auto", "assistant", "assistant_only"} and has_messages:
+        if "assistant_only_loss" in sft_params:
+            settings.update(
+                {
+                    "response_only_loss_method": "assistant_only",
+                    "assistant_only_loss_used": True,
+                    "full_conversation_loss_used": False,
+                    "use_raw_chat_dataset": True,
+                }
+            )
+            print("Using TRL SFTConfig assistant_only_loss=True for response-only loss masking.")
+            return settings
+
+        if deps.get("DataCollatorForCompletionOnlyLM") is not None:
+            settings.update(
+                {
+                    "response_only_loss_method": "data_collator_completion_only",
+                    "completion_only_loss_used": True,
+                    "full_conversation_loss_used": False,
+                    "data_collator_completion_only_used": True,
+                }
+            )
+            print("Using TRL DataCollatorForCompletionOnlyLM for response-only loss masking.")
+            return settings
+
+        print(
+            "WARNING: response_only_loss was requested, but this TRL SFTConfig does not support "
+            "assistant_only_loss and DataCollatorForCompletionOnlyLM is unavailable. "
+            "Training will use full conversation loss."
+        )
+        return settings
+
+    if method in {"auto", "completion", "completion_only"} and has_prompt_completion:
+        if "completion_only_loss" in sft_params:
+            settings.update(
+                {
+                    "response_only_loss_method": "completion_only",
+                    "completion_only_loss_used": True,
+                    "full_conversation_loss_used": False,
+                }
+            )
+            print("Using TRL SFTConfig completion_only_loss=True for response-only loss masking.")
+            return settings
+
+        print(
+            "WARNING: response_only_loss was requested, but this TRL SFTConfig does not support "
+            "completion_only_loss. Training will use full conversation loss."
+        )
+        return settings
+
+    if has_messages:
+        print(
+            "WARNING: response_only_loss_method is not compatible with a chat messages dataset. "
+            "Training will use full conversation loss."
+        )
+    else:
+        print(
+            "WARNING: response_only_loss was requested, but the dataset is not a supported chat "
+            "or prompt/completion format. Training will use full conversation loss."
+        )
+    return settings
+
+
+def build_training_arguments(config: TrainConfig, output_dir: Path, torch: Any, TrainingArguments: Any) -> Any:
+    import inspect
+
+    use_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
+    use_fp16 = torch.cuda.is_available() and not use_bf16
+
+    kwargs = {
+        "output_dir": str(output_dir),
+        "num_train_epochs": config.num_train_epochs,
+        "per_device_train_batch_size": config.per_device_train_batch_size,
+        "per_device_eval_batch_size": config.per_device_eval_batch_size,
+        "gradient_accumulation_steps": config.gradient_accumulation_steps,
+        "learning_rate": config.learning_rate,
+        "warmup_ratio": config.warmup_ratio,
+        "lr_scheduler_type": config.lr_scheduler_type,
+        "logging_steps": config.logging_steps,
+        "save_strategy": config.save_strategy,
+        "save_steps": config.save_steps,
+        "eval_steps": config.eval_steps,
+        "save_total_limit": config.save_total_limit,
+        "gradient_checkpointing": config.gradient_checkpointing,
+        "seed": config.seed,
+        "report_to": config.report_to,
+        "max_steps": config.max_steps if config.max_steps is not None else -1,
+        "bf16": use_bf16,
+        "fp16": use_fp16,
+    }
+
+    params = inspect.signature(TrainingArguments.__init__).parameters
+    if "eval_strategy" in params:
+        kwargs["eval_strategy"] = config.eval_strategy
+    else:
+        kwargs["evaluation_strategy"] = config.eval_strategy
+
+    return TrainingArguments(**kwargs)
+
+
+def build_sft_config(
+    config: TrainConfig,
+    output_dir: Path,
+    torch: Any,
+    SFTConfig: Any,
+    response_loss_settings: dict[str, Any],
+    dataset_text_field: str | None,
+) -> Any:
+    import inspect
+
+    use_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
+    use_fp16 = torch.cuda.is_available() and not use_bf16
+
+    kwargs = {
+        "output_dir": str(output_dir),
+        "num_train_epochs": config.num_train_epochs,
+        "per_device_train_batch_size": config.per_device_train_batch_size,
+        "per_device_eval_batch_size": config.per_device_eval_batch_size,
+        "gradient_accumulation_steps": config.gradient_accumulation_steps,
+        "learning_rate": config.learning_rate,
+        "warmup_ratio": config.warmup_ratio,
+        "lr_scheduler_type": config.lr_scheduler_type,
+        "logging_steps": config.logging_steps,
+        "save_strategy": config.save_strategy,
+        "save_steps": config.save_steps,
+        "eval_steps": config.eval_steps,
+        "save_total_limit": config.save_total_limit,
+        "gradient_checkpointing": config.gradient_checkpointing,
+        "seed": config.seed,
+        "report_to": config.report_to,
+        "max_steps": config.max_steps if config.max_steps is not None else -1,
+        "bf16": use_bf16,
+        "fp16": use_fp16,
+        "packing": config.packing,
+    }
+
+    params = inspect.signature(SFTConfig.__init__).parameters
+    if "eval_strategy" in params:
+        kwargs["eval_strategy"] = config.eval_strategy
+    elif "evaluation_strategy" in params:
+        kwargs["evaluation_strategy"] = config.eval_strategy
+
+    if dataset_text_field and "dataset_text_field" in params:
+        kwargs["dataset_text_field"] = dataset_text_field
+    if "max_seq_length" in params:
+        kwargs["max_seq_length"] = config.max_seq_length
+    elif "max_length" in params:
+        kwargs["max_length"] = config.max_seq_length
+    if response_loss_settings["assistant_only_loss_used"] and "assistant_only_loss" in params:
+        kwargs["assistant_only_loss"] = True
+    if response_loss_settings["completion_only_loss_used"] and "completion_only_loss" in params:
+        kwargs["completion_only_loss"] = True
+
+    filtered_kwargs = {key: value for key, value in kwargs.items() if key in params}
+    return SFTConfig(**filtered_kwargs)
+
+
+def make_sft_trainer(
+    config: TrainConfig,
+    deps: dict[str, Any],
+    model: Any,
+    tokenizer: Any,
+    lora_config: Any,
+    training_args: Any,
+    train_dataset: Any,
+    eval_dataset: Any,
+    response_loss_settings: dict[str, Any],
+    dataset_text_field: str | None,
+) -> Any:
+    SFTTrainer = deps["SFTTrainer"]
+    SFTConfig = deps.get("SFTConfig")
+
+    data_collator = None
+    if response_loss_settings.get("data_collator_completion_only_used"):
+        DataCollatorForCompletionOnlyLM = deps.get("DataCollatorForCompletionOnlyLM")
+        if DataCollatorForCompletionOnlyLM is None:
+            raise RuntimeError("DataCollatorForCompletionOnlyLM was selected but is unavailable.")
+        data_collator = DataCollatorForCompletionOnlyLM(
+            response_template=config.response_template,
+            tokenizer=tokenizer,
+            mlm=False,
+        )
+        print(f"DataCollatorForCompletionOnlyLM response_template: {config.response_template!r}")
+
+    if SFTConfig is not None:
+        sft_args = build_sft_config(
+            config=config,
+            output_dir=Path(training_args.output_dir),
+            torch=deps["torch"],
+            SFTConfig=SFTConfig,
+            response_loss_settings=response_loss_settings,
+            dataset_text_field=dataset_text_field,
+        )
+        new_style_kwargs = {
+            "model": model,
+            "args": sft_args,
+            "train_dataset": train_dataset,
+            "eval_dataset": eval_dataset,
+            "peft_config": lora_config,
+            "processing_class": tokenizer,
+        }
+        if data_collator is not None:
+            new_style_kwargs["data_collator"] = data_collator
+
+        try:
+            return SFTTrainer(**new_style_kwargs)
+        except TypeError:
+            new_style_kwargs["tokenizer"] = new_style_kwargs.pop("processing_class")
+            return SFTTrainer(**new_style_kwargs)
+
+    common_kwargs = {
+        "model": model,
+        "args": training_args,
+        "train_dataset": train_dataset,
+        "eval_dataset": eval_dataset,
+        "peft_config": lora_config,
+        "max_seq_length": config.max_seq_length,
+        "packing": config.packing,
+    }
+    if dataset_text_field:
+        common_kwargs["dataset_text_field"] = dataset_text_field
+    if data_collator is not None:
+        common_kwargs["data_collator"] = data_collator
+
+    try:
+        return SFTTrainer(tokenizer=tokenizer, **common_kwargs)
+    except TypeError as old_style_error:
+        # Newer TRL versions renamed tokenizer to processing_class.
+        try:
+            return SFTTrainer(processing_class=tokenizer, **common_kwargs)
+        except TypeError:
+            raise old_style_error
+
+
+def main() -> None:
+    args = parse_args()
+    config, raw_yaml_config = build_config(args)
+
+    train_file = Path(config.train_file)
+    dev_file = Path(config.dev_file)
+    output_dir = Path(config.output_dir)
+    config_path = Path(args.config)
+
+    if not train_file.exists():
+        raise FileNotFoundError(f"Train file not found: {train_file}")
+    if not dev_file.exists():
+        raise FileNotFoundError(f"Dev file not found: {dev_file}")
+
+    train_rows = read_jsonl(train_file)
+    dev_rows = read_jsonl(dev_file)
+    validate_dataset_rows(train_rows, "train")
+    validate_dataset_rows(dev_rows, "dev")
+    print(f"Validated train rows: {len(train_rows)}")
+    print(f"Validated dev rows: {len(dev_rows)}")
+
+    train_rows_used = limit_rows(train_rows, config.max_train_samples, "training")
+    dev_rows_used = limit_rows(dev_rows, config.max_eval_samples, "dev/eval")
+
+    deps = import_training_dependencies()
+    torch = deps["torch"]
+    gpu_diagnostics = print_gpu_diagnostics(torch)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    save_json(output_dir / "training_config_resolved.json", asdict(config))
+    if config_path.exists():
+        shutil.copy2(config_path, output_dir / config_path.name)
+
+    AutoTokenizer = deps["AutoTokenizer"]
+    tokenizer = AutoTokenizer.from_pretrained(config.model_name, trust_remote_code=True)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "right"
+
+    token_length_stats = preview_and_length_stats(train_rows_used, tokenizer, config.max_seq_length)
+
+    if config.validate_only:
+        validation_summary = {
+            "mode": "validate_only",
+            "model_name": config.model_name,
+            "train_file": str(train_file),
+            "dev_file": str(dev_file),
+            "output_dir": str(output_dir),
+            "max_train_samples": config.max_train_samples,
+            "max_eval_samples": config.max_eval_samples,
+            "max_steps": config.max_steps,
+            "validate_only": config.validate_only,
+            "total_train_rows": len(train_rows),
+            "total_dev_rows": len(dev_rows),
+            "actual_train_rows_used": len(train_rows_used),
+            "actual_dev_rows_used": len(dev_rows_used),
+            "gpu_diagnostics": gpu_diagnostics,
+            "token_length_stats_first_100_train_rows": token_length_stats,
+        }
+        save_json(output_dir / "validation_summary.json", validation_summary)
+        print("validate_only=true: dataset validation and formatting checks completed.")
+        print(f"Saved validation summary to: {output_dir / 'validation_summary.json'}")
+        return
+
+    load_dataset = deps["load_dataset"]
+    raw_dataset = load_dataset("json", data_files={"train": str(train_file), "validation": str(dev_file)})
+    if config.max_train_samples is not None:
+        raw_dataset["train"] = raw_dataset["train"].select(range(len(train_rows_used)))
+    if config.max_eval_samples is not None:
+        raw_dataset["validation"] = raw_dataset["validation"].select(range(len(dev_rows_used)))
+
+    response_loss_settings = resolve_response_loss_settings(config, deps, raw_dataset["train"].column_names)
+    dataset_text_field = None
+    trainer_dataset = raw_dataset
+    if response_loss_settings["use_raw_chat_dataset"]:
+        apply_llama3_training_chat_template(tokenizer)
+        print("Passing raw chat messages dataset to SFTTrainer so TRL can apply the tokenizer chat template.")
+    else:
+        dataset_text_field = "text"
+
+        def format_batch(batch: dict[str, Any]) -> dict[str, Any]:
+            texts = [format_messages(messages, tokenizer) for messages in batch["messages"]]
+            return {"text": texts}
+
+        trainer_dataset = raw_dataset.map(
+            format_batch,
+            batched=True,
+            remove_columns=raw_dataset["train"].column_names,
+            desc="Formatting chat messages",
+        )
+
+    BitsAndBytesConfig = deps["BitsAndBytesConfig"]
+    AutoModelForCausalLM = deps["AutoModelForCausalLM"]
+    compute_dtype = choose_compute_dtype(config, torch)
+
+    quantization_config = None
+    device_map = None
+    if config.use_4bit:
+        quantization_config = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type=config.bnb_4bit_quant_type,
+            bnb_4bit_compute_dtype=compute_dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        device_map = "auto"
+
+    model = AutoModelForCausalLM.from_pretrained(
+        config.model_name,
+        trust_remote_code=True,
+        torch_dtype=compute_dtype if torch.cuda.is_available() else None,
+        quantization_config=quantization_config,
+        device_map=device_map,
+    )
+    if config.gradient_checkpointing:
+        model.config.use_cache = False
+
+    LoraConfig = deps["LoraConfig"]
+    target_modules = "all-linear" if config.use_all_linear else config.target_modules
+    lora_config = LoraConfig(
+        r=config.lora_r,
+        lora_alpha=config.lora_alpha,
+        lora_dropout=config.lora_dropout,
+        target_modules=target_modules,
+        task_type="CAUSAL_LM",
+    )
+
+    TrainingArguments = deps["TrainingArguments"]
+    training_args = build_training_arguments(config, output_dir, torch, TrainingArguments)
+
+    trainer = make_sft_trainer(
+        config=config,
+        deps=deps,
+        model=model,
+        tokenizer=tokenizer,
+        lora_config=lora_config,
+        training_args=training_args,
+        train_dataset=trainer_dataset["train"],
+        eval_dataset=trainer_dataset["validation"],
+        response_loss_settings=response_loss_settings,
+        dataset_text_field=dataset_text_field,
+    )
+
+    train_result = trainer.train(resume_from_checkpoint=config.resume_from_checkpoint)
+    train_metrics = copy.deepcopy(train_result.metrics)
+    train_metrics["train_rows"] = len(train_rows_used)
+    save_json(output_dir / "training_metrics.json", train_metrics)
+
+    eval_metrics = trainer.evaluate()
+    save_json(output_dir / "eval_metrics.json", eval_metrics)
+
+    final_adapter_dir = output_dir / "final_adapter"
+    trainer.save_model(str(final_adapter_dir))
+    tokenizer.save_pretrained(str(final_adapter_dir))
+
+    run_summary = {
+        "model_name": config.model_name,
+        "train_file": str(train_file),
+        "dev_file": str(dev_file),
+        "output_dir": str(output_dir),
+        "final_adapter_dir": str(final_adapter_dir),
+        "train_rows": len(train_rows),
+        "dev_rows": len(dev_rows),
+        "max_train_samples": config.max_train_samples,
+        "max_eval_samples": config.max_eval_samples,
+        "max_steps": config.max_steps,
+        "validate_only": config.validate_only,
+        "actual_train_rows_used": len(train_rows_used),
+        "actual_dev_rows_used": len(dev_rows_used),
+        "max_seq_length": config.max_seq_length,
+        "use_4bit": config.use_4bit,
+        "response_only_loss_requested": response_loss_settings["response_only_loss_requested"],
+        "response_only_loss_method": response_loss_settings["response_only_loss_method"],
+        "assistant_only_loss_used": response_loss_settings["assistant_only_loss_used"],
+        "completion_only_loss_used": response_loss_settings["completion_only_loss_used"],
+        "full_conversation_loss_used": response_loss_settings["full_conversation_loss_used"],
+        "gpu_diagnostics": gpu_diagnostics,
+        "token_length_stats_first_100_train_rows": token_length_stats,
+        "train_loss": train_metrics.get("train_loss"),
+        "eval_loss": eval_metrics.get("eval_loss"),
+        "eval_perplexity": math.exp(eval_metrics["eval_loss"]) if "eval_loss" in eval_metrics else None,
+    }
+    save_json(output_dir / "run_summary.json", run_summary)
+    print(f"Saved final adapter and run artifacts to: {output_dir}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+# CPU demo, workbook preparation and pytest. No model runtime.
+pandas>=2.3.3,<4
+openpyxl>=3.1.5,<4
+PyYAML>=6.0.2,<7
+pytest>=8.3,<10

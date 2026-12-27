@@ -1,0 +1,467 @@
+"""
+Run LoRA/SFT extraction inference and evaluate against the FORCE validation set.
+
+This script loads a Llama 3.1 base model plus a PEFT LoRA adapter, generates
+seven-field JSON predictions, and evaluates them with the existing project
+metrics in src/evaluate.py.
+
+Example smoke test:
+    python scripts/predict_lora_sft.py \
+      --base_model meta-llama/Llama-3.1-8B-Instruct \
+      --adapter_path outputs/lora_sft/direct_json_v2_response_only_full_1epoch/final_adapter \
+      --output_dir outputs/lora_sft_eval/direct_json_v2_response_only_full_1epoch \
+      --split validation \
+      --max_samples 5
+
+Example full validation run:
+    python scripts/predict_lora_sft.py \
+      --base_model meta-llama/Llama-3.1-8B-Instruct \
+      --adapter_path outputs/lora_sft/direct_json_v2_response_only_full_1epoch/final_adapter \
+      --output_dir outputs/lora_sft_eval/direct_json_v2_response_only_full_1epoch \
+      --split validation
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.data_loader import load_processed_data
+from src.evaluate import (
+    EVAL_FIELDS,
+    evaluate_predictions,
+    exact_match,
+    jaccard_similarity,
+    json_to_prediction_row,
+    parse_json_safely,
+    token_f1,
+    value_to_string,
+)
+
+
+SYSTEM_PROMPT = "You are an information extraction system for food safety news monitoring. Return only valid JSON."
+
+USER_PROMPT_TEMPLATE = """Read the article and extract the required food safety information.
+
+Return only a valid JSON object with exactly these seven keys and string values:
+{{
+  "food_safety_event": "",
+  "organization": "",
+  "product": "",
+  "cause": "",
+  "disease": "",
+  "number_of_people_affected": "",
+  "location": ""
+}}
+
+Rules:
+- Do not include markdown, explanations, or reasoning.
+- Use "N/A" when the dataset gold label indicates no available value for a field. Every value must be a string. Do not use null, arrays, lists, dictionaries, or nested JSON.
+- Keep values concise and directly supported by the article.
+
+Article:
+\"\"\"{article_text}\"\"\""""
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run LoRA/SFT inference and evaluation for food safety IE.")
+    parser.add_argument("--base_model", default="meta-llama/Llama-3.1-8B-Instruct")
+    parser.add_argument(
+        "--adapter_path",
+        default="outputs/lora_sft/direct_json_v2_response_only_full_1epoch/final_adapter",
+    )
+    parser.add_argument(
+        "--output_dir",
+        default="outputs/lora_sft_eval/direct_json_v2_response_only_full_1epoch",
+    )
+    parser.add_argument("--split", choices=["train", "validation", "test"], default="validation")
+    parser.add_argument("--processed_dir", default=None)
+    parser.add_argument("--run_name", default=None)
+    parser.add_argument("--max_samples", type=int, default=None)
+    parser.add_argument("--max_new_tokens", type=int, default=256)
+    parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--trust_remote_code", action=argparse.BooleanOptionalAction, default=True)
+    return parser.parse_args()
+
+
+def safe_name(value: str) -> str:
+    return (
+        value.replace("/", "_")
+        .replace("\\", "_")
+        .replace(":", "_")
+        .replace(" ", "_")
+        .replace(".", "_")
+    )
+
+
+def default_run_name(adapter_path: str, split: str) -> str:
+    adapter_parent = Path(adapter_path).parent.name
+    if adapter_parent:
+        return f"lora_sft_{adapter_parent}_{split}"
+    return f"lora_sft_{safe_name(Path(adapter_path).name)}_{split}"
+
+
+def load_split(split: str, processed_dir: str | None) -> pd.DataFrame:
+    train_df, valid_df, test_df = load_processed_data(processed_dir)
+    if split == "train":
+        return train_df
+    if split == "validation":
+        return valid_df
+    if split == "test":
+        return test_df
+    raise ValueError(f"Unsupported split: {split}")
+
+
+def build_messages(article_text: Any) -> list[dict[str, str]]:
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": USER_PROMPT_TEMPLATE.format(article_text=value_to_string(article_text))},
+    ]
+
+
+def load_tokenizer(base_model: str, adapter_path: Path, trust_remote_code: bool) -> Any:
+    from transformers import AutoTokenizer
+
+    tokenizer_source = adapter_path if (adapter_path / "tokenizer_config.json").exists() else base_model
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_source, trust_remote_code=trust_remote_code)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "left"
+    return tokenizer
+
+
+def load_model(base_model: str, adapter_path: Path, trust_remote_code: bool) -> Any:
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM
+
+    base = AutoModelForCausalLM.from_pretrained(
+        base_model,
+        torch_dtype=torch.float16,
+        device_map="auto",
+        trust_remote_code=trust_remote_code,
+    )
+    model = PeftModel.from_pretrained(base, adapter_path)
+    model.eval()
+    return model
+
+
+def get_input_device(model: Any) -> Any:
+    try:
+        return next(model.parameters()).device
+    except StopIteration as exc:
+        raise RuntimeError("Model has no parameters; cannot choose input device.") from exc
+
+
+def generate_response(
+    model: Any,
+    tokenizer: Any,
+    messages: list[dict[str, str]],
+    max_new_tokens: int,
+) -> str:
+    import torch
+
+    input_ids = tokenizer.apply_chat_template(
+        messages,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_tensors="pt",
+    )
+    input_ids = input_ids.to(get_input_device(model))
+    attention_mask = torch.ones_like(input_ids)
+
+    with torch.no_grad():
+        output_ids = model.generate(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            max_new_tokens=max_new_tokens,
+            do_sample=False,
+            pad_token_id=tokenizer.pad_token_id,
+            eos_token_id=tokenizer.eos_token_id,
+        )
+
+    generated_ids = output_ids[0, input_ids.shape[-1] :]
+    return tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
+
+
+def schema_success(parsed: dict[str, Any] | None) -> bool:
+    if parsed is None:
+        return False
+    if set(parsed.keys()) != set(EVAL_FIELDS):
+        return False
+    return all(isinstance(parsed.get(field), str) for field in EVAL_FIELDS)
+
+
+def build_prediction_record(sample_index: int, row: pd.Series, raw_output: str) -> dict[str, Any]:
+    docid = value_to_string(row.get("docid", sample_index))
+    parsed = parse_json_safely(raw_output)
+    prediction_fields = json_to_prediction_row(docid, raw_output)
+
+    record = {
+        "sample_index": sample_index,
+        "docid": docid,
+        "raw_model_output": raw_output,
+        "parse_success": parsed is not None,
+        "schema_success": schema_success(parsed),
+    }
+
+    for article_col in ["title", "text"]:
+        if article_col in row.index:
+            record[article_col] = row[article_col]
+
+    for field in EVAL_FIELDS:
+        record[field] = prediction_fields[field]
+        if field in row.index:
+            record[f"gold_{field}"] = row[field]
+
+    return record
+
+
+def load_existing_predictions(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+
+def save_predictions(records: list[dict[str, Any]], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(records).to_csv(path, index=False, encoding="utf-8")
+
+
+def build_per_sample_evaluation(predictions: pd.DataFrame, gold: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    merged = gold[["docid"] + EVAL_FIELDS].merge(
+        predictions[["docid"] + EVAL_FIELDS],
+        on="docid",
+        how="inner",
+        suffixes=("_gold", "_pred"),
+    )
+
+    for _, row in merged.iterrows():
+        sample_row = {"docid": row["docid"]}
+        exact_scores = []
+        token_scores = []
+        jaccard_scores = []
+
+        for field in EVAL_FIELDS:
+            pred_value = row[f"{field}_pred"]
+            gold_value = row[f"{field}_gold"]
+            field_exact = exact_match(pred_value, gold_value)
+            field_token_f1 = token_f1(pred_value, gold_value)
+            field_jaccard = jaccard_similarity(pred_value, gold_value)
+
+            sample_row[f"{field}_exact_match"] = field_exact
+            sample_row[f"{field}_token_f1"] = field_token_f1
+            sample_row[f"{field}_jaccard_similarity"] = field_jaccard
+            exact_scores.append(field_exact)
+            token_scores.append(field_token_f1)
+            jaccard_scores.append(field_jaccard)
+
+        sample_row["sample_average_exact_match"] = sum(exact_scores) / len(exact_scores)
+        sample_row["sample_average_token_f1"] = sum(token_scores) / len(token_scores)
+        sample_row["sample_average_jaccard_similarity"] = sum(jaccard_scores) / len(jaccard_scores)
+        rows.append(sample_row)
+
+    return pd.DataFrame(rows)
+
+
+def append_experiment_log(
+    log_path: Path,
+    run_info: dict[str, Any],
+    overall: dict[str, Any],
+    per_field: pd.DataFrame,
+) -> None:
+    per_field_by_name = per_field.set_index("field").to_dict(orient="index")
+    log_row = {
+        **run_info,
+        **overall,
+    }
+
+    for field in EVAL_FIELDS:
+        scores = per_field_by_name[field]
+        log_row[f"{field}_exact_match"] = scores["exact_match"]
+        log_row[f"{field}_exact_f1"] = scores["exact_f1"]
+        log_row[f"{field}_token_f1"] = scores["token_f1"]
+        log_row[f"{field}_jaccard_similarity"] = scores["jaccard_similarity"]
+
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    new_log = pd.DataFrame([log_row])
+    if log_path.exists():
+        old_log = pd.read_csv(log_path, dtype=str, keep_default_na=False)
+        if "run_name" in old_log.columns:
+            old_log = old_log[old_log["run_name"] != value_to_string(run_info["run_name"])]
+        log_df = pd.concat([old_log, new_log], ignore_index=True, sort=False)
+    else:
+        log_df = new_log
+    log_df.to_csv(log_path, index=False, encoding="utf-8")
+
+
+def save_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def main() -> None:
+    args = parse_args()
+
+    if args.max_samples is not None and args.max_samples <= 0:
+        raise ValueError("--max_samples must be positive when provided.")
+
+    adapter_path = Path(args.adapter_path)
+    output_dir = Path(args.output_dir)
+    run_name = args.run_name or default_run_name(args.adapter_path, args.split)
+
+    prediction_path = output_dir / f"{run_name}_predictions.csv"
+    evaluation_path = output_dir / f"{run_name}_evaluation.csv"
+    per_sample_evaluation_path = output_dir / f"{run_name}_per_sample_evaluation.csv"
+    evaluation_summary_path = output_dir / f"{run_name}_evaluation_summary.csv"
+    run_summary_path = output_dir / "run_summary.json"
+    experiment_log_path = output_dir / "experiment_log.csv"
+
+    if not adapter_path.exists():
+        raise FileNotFoundError(f"Adapter path not found: {adapter_path}")
+
+    data = load_split(args.split, args.processed_dir)
+    if args.max_samples is not None:
+        data = data.head(args.max_samples).copy()
+        print(f"SMOKE TEST: using first {len(data)} rows from split={args.split}.")
+
+    if args.split == "test":
+        missing_gold = True
+    else:
+        missing_gold = False
+
+    print(f"Run name: {run_name}")
+    print(f"Split: {args.split}")
+    print(f"Rows selected: {len(data)}")
+    print(f"Predictions will be saved incrementally to: {prediction_path}")
+
+    existing_predictions = load_existing_predictions(prediction_path) if args.resume else pd.DataFrame()
+    completed_docids = set(existing_predictions["docid"].astype(str)) if "docid" in existing_predictions.columns else set()
+    records = existing_predictions.to_dict("records") if not existing_predictions.empty else []
+
+    tokenizer = load_tokenizer(args.base_model, adapter_path, args.trust_remote_code)
+    model = load_model(args.base_model, adapter_path, args.trust_remote_code)
+
+    for sample_index, row in data.reset_index(drop=True).iterrows():
+        docid = value_to_string(row.get("docid", sample_index))
+        if docid in completed_docids:
+            print(f"[{sample_index + 1}/{len(data)}] Skipping completed docid={docid}")
+            continue
+
+        messages = build_messages(row["text"])
+        raw_output = generate_response(
+            model=model,
+            tokenizer=tokenizer,
+            messages=messages,
+            max_new_tokens=args.max_new_tokens,
+        )
+        record = build_prediction_record(sample_index=sample_index, row=row, raw_output=raw_output)
+        records.append(record)
+        completed_docids.add(docid)
+        save_predictions(records, prediction_path)
+        print(
+            f"[{sample_index + 1}/{len(data)}] docid={docid} "
+            f"parse_success={record['parse_success']} schema_success={record['schema_success']}"
+        )
+
+    predictions = pd.DataFrame(records)
+    selected_docids = data["docid"].astype(str).tolist()
+    predictions = predictions.drop_duplicates(subset="docid", keep="last")
+    predictions = predictions.set_index("docid").reindex(selected_docids).reset_index()
+
+    if predictions[EVAL_FIELDS].isna().any().any():
+        missing = predictions[predictions[EVAL_FIELDS].isna().any(axis=1)]["docid"].tolist()
+        raise RuntimeError(f"Missing predictions for selected docids. Examples: {missing[:10]}")
+
+    save_predictions(predictions.to_dict("records"), prediction_path)
+
+    run_summary = {
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "run_name": run_name,
+        "base_model": args.base_model,
+        "adapter_path": str(adapter_path),
+        "output_dir": str(output_dir),
+        "split": args.split,
+        "max_samples": args.max_samples,
+        "n_selected_rows": len(data),
+        "prediction_file": prediction_path.name,
+        "evaluation_file": evaluation_path.name if not missing_gold else None,
+        "per_sample_evaluation_file": per_sample_evaluation_path.name if not missing_gold else None,
+        "evaluation_summary_file": evaluation_summary_path.name if not missing_gold else None,
+        "do_sample": False,
+        "torch_dtype": "float16",
+        "max_new_tokens": args.max_new_tokens,
+        "parse_success_count": int(predictions["parse_success"].astype(str).str.lower().eq("true").sum()),
+        "schema_success_count": int(predictions["schema_success"].astype(str).str.lower().eq("true").sum()),
+    }
+
+    if missing_gold:
+        save_json(run_summary_path, run_summary)
+        print("Split has no gold labels. Saved predictions only.")
+        print(f"Saved run summary to: {run_summary_path}")
+        return
+
+    result = evaluate_predictions(
+        predictions=predictions,
+        gold=data,
+        fields=EVAL_FIELDS,
+        id_col="docid",
+        require_all_gold=True,
+    )
+    per_field = result["per_field"]
+    overall = result["overall"]
+    per_sample = build_per_sample_evaluation(predictions, data)
+    summary = pd.DataFrame([overall])
+
+    per_field.to_csv(evaluation_path, index=False, encoding="utf-8")
+    per_sample.to_csv(per_sample_evaluation_path, index=False, encoding="utf-8")
+    summary.to_csv(evaluation_summary_path, index=False, encoding="utf-8")
+
+    run_summary.update(overall)
+    save_json(run_summary_path, run_summary)
+
+    log_info = {
+        "timestamp": run_summary["timestamp"],
+        "run_name": run_name,
+        "model": args.base_model,
+        "method": "lora_sft",
+        "adapter_path": str(adapter_path),
+        "dataset_split": args.split,
+        "run_mode": "sample" if args.max_samples is not None else "full",
+        "run_size_label": f"sample_{args.max_samples}" if args.max_samples is not None else "full",
+        "n_selected_rows": len(data),
+        "prediction_file": prediction_path.name,
+        "evaluation_file": evaluation_path.name,
+        "per_sample_evaluation_file": per_sample_evaluation_path.name,
+        "evaluation_summary_file": evaluation_summary_path.name,
+        "max_new_tokens": args.max_new_tokens,
+        "do_sample": False,
+        "torch_dtype": "float16",
+    }
+    append_experiment_log(experiment_log_path, log_info, overall, per_field)
+
+    print(f"Saved predictions to: {prediction_path}")
+    print(f"Saved per-field evaluation to: {evaluation_path}")
+    print(f"Saved per-sample evaluation to: {per_sample_evaluation_path}")
+    print(f"Saved evaluation summary to: {evaluation_summary_path}")
+    print(f"Saved run summary to: {run_summary_path}")
+    print(f"Updated experiment log: {experiment_log_path}")
+    print(f"average_exact_f1: {overall['average_exact_f1']}")
+    print(f"average_jaccard_similarity: {overall['average_jaccard_similarity']}")
+
+
+if __name__ == "__main__":
+    main()

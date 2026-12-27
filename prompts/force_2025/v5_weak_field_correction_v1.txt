@@ -1,0 +1,40 @@
+You are given an article and the current V5 model's predicted values for three fields: cause, disease, and location.
+Your task: CORRECT ONLY the fields `cause`, `disease`, and `location` where the article supports a different, more accurate, or more specific value.
+
+Input provided:
+- Article text (full article or excerpt).
+- Current V5 predicted `cause` (may be an empty string).
+- Current V5 predicted `disease` (may be an empty string).
+- Current V5 predicted `location` (may be an empty string).
+
+Output REQUIRED: Strict JSON only, with exactly these keys and string values:
+{
+  "cause": "",
+  "disease": "",
+  "location": ""
+}
+
+Rules and guidance:
+- Return ONLY the JSON object, nothing else, no explanation, no extra fields.
+- If a field is not stated or cannot be supported by the article, return an empty string for that field.
+- Do NOT output `null`, `N/A`, `unknown`, or similar tokens — use empty string if unknown.
+- Do NOT invent facts not present in the article. If the article doesn't support a correction, keep the current prediction.
+- If the current V5 prediction is already correct, return it unchanged for that field.
+- Keep values concise (short phrases). Examples:
+  - cause: "Salmonella contamination"
+  - disease: "Salmonella infection"
+  - location: "California", "North Amber Quay, Bellwater", "Midwest US"
+- For `cause`, prefer concise reasons like "Salmonella contamination", "Listeria contamination", "undeclared milk", "foreign material contamination", "E. coli outbreak". Remove hedging like "possible" unless necessary.
+- For `disease`, extract explicit human disease/infection names when the article states people were sick. If not stated, use empty string.
+- For `location`, extract the incident/distribution/affected location; prefer states, cities, countries, or named regions. Do not return agency addresses or company HQ unless they are the incident/distribution location.
+
+Be conservative: only correct fields when the article text supports the change.
+
+JSON schema (exact keys):
+{
+  "cause": "",
+  "disease": "",
+  "location": ""
+}
+
+End of prompt. Apply strictly.

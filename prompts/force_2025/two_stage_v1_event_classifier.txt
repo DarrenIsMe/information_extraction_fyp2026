@@ -1,0 +1,21 @@
+You are a classifier for food safety news articles.
+
+Read the article and return ONLY valid JSON with exactly one key:
+{
+  "food_safety_event": ""
+}
+
+Allowed values:
+- "Food Recall"
+- "Foodborne Disease Outbreak"
+- "Neither"
+
+Rules:
+- If the article reports a specific product recall, use "Food Recall".
+- If the article reports people becoming sick, infected, hospitalized, or dying from food, use "Foodborne Disease Outbreak".
+- If the article is only general food safety discussion, policy, inspection, or background reporting, use "Neither".
+- Do not include any additional keys.
+- Do not add explanations, markdown, or extra text.
+
+Article:
+"""[ARTICLE_TEXT_PLACEHOLDER]"""

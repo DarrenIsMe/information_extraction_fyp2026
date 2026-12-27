@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 538" width="1020" height="538" role="img" aria-labelledby="title description">
+<title id="title">Exact F1 on 357 validation articles</title>
+<desc id="description">The three-model vote improves on adapted Llama for each extraction field and slightly lowers event F1. For exact values see the accompanying table.</desc>
+<rect width="1020" height="538" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#18283a">
+<text x="28" y="41" font-size="26" font-weight="bold" text-anchor="start" fill="#18283a">Where the vote helped</text>
+<text x="28" y="70" font-size="18" font-weight="normal" text-anchor="start" fill="#485665">Field-level Exact F1 on 357 validation articles</text>
+<path d="M200 127 V486" stroke="#dce3eb"/>
+<text x="200" y="112" font-size="16" font-weight="normal" text-anchor="middle" fill="#465768">0.60</text>
+<path d="M310 127 V486" stroke="#dce3eb"/>
+<text x="310" y="112" font-size="16" font-weight="normal" text-anchor="middle" fill="#465768">0.70</text>
+<path d="M420 127 V486" stroke="#dce3eb"/>
+<text x="420" y="112" font-size="16" font-weight="normal" text-anchor="middle" fill="#465768">0.80</text>
+<path d="M530 127 V486" stroke="#dce3eb"/>
+<text x="530" y="112" font-size="16" font-weight="normal" text-anchor="middle" fill="#465768">0.90</text>
+<path d="M640 127 V486" stroke="#dce3eb"/>
+<text x="640" y="112" font-size="16" font-weight="normal" text-anchor="middle" fill="#465768">1.00</text>
+<text x="755" y="112" font-size="17" font-weight="bold" text-anchor="end" fill="#49548b">Llama</text>
+<text x="863" y="112" font-size="17" font-weight="bold" text-anchor="end" fill="#006b65">Vote</text>
+<text x="989" y="112" font-size="17" font-weight="bold" text-anchor="end" fill="#18283a">Change</text>
+<text x="28" y="160" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Event</text>
+<path d="M603.025 147 L599.944 161" stroke="#92a0ae" stroke-width="2.5"/><circle cx="603.025" cy="147" r="5.5" fill="#49548b"/><rect x="594.444" y="155.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="160" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.9664</text>
+<text x="863" y="160" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.9636</text>
+<text x="989" y="160" font-size="18" font-weight="normal" text-anchor="end" fill="#953423">−0.0028</text>
+<text x="28" y="211" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Organisation</text>
+<path d="M535.789 198 L539.649 212" stroke="#92a0ae" stroke-width="2.5"/><circle cx="535.789" cy="198" r="5.5" fill="#49548b"/><rect x="534.149" y="206.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="211" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.9053</text>
+<text x="863" y="211" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.9088</text>
+<text x="989" y="211" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0035</text>
+<text x="28" y="262" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Product</text>
+<path d="M403.047 249 L411.553 263" stroke="#92a0ae" stroke-width="2.5"/><circle cx="403.047" cy="249" r="5.5" fill="#49548b"/><rect x="406.053" y="257.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="262" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.7846</text>
+<text x="863" y="262" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.7923</text>
+<text x="989" y="262" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0077</text>
+<text x="28" y="313" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Cause</text>
+<path d="M238.742 300 L245.660 314" stroke="#92a0ae" stroke-width="2.5"/><circle cx="238.742" cy="300" r="5.5" fill="#49548b"/><rect x="240.160" y="308.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="313" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.6352</text>
+<text x="863" y="313" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.6415</text>
+<text x="989" y="313" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0063</text>
+<text x="28" y="364" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Disease</text>
+<path d="M374.043 351 L405.362 365" stroke="#92a0ae" stroke-width="2.5"/><circle cx="374.043" cy="351" r="5.5" fill="#49548b"/><rect x="399.862" y="359.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="364" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.7582</text>
+<text x="863" y="364" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.7867</text>
+<text x="989" y="364" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0285</text>
+<text x="28" y="415" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">People affected</text>
+<path d="M247.375 402 L271.157 416" stroke="#92a0ae" stroke-width="2.5"/><circle cx="247.375" cy="402" r="5.5" fill="#49548b"/><rect x="265.657" y="410.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="415" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.6431</text>
+<text x="863" y="415" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.6647</text>
+<text x="989" y="415" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0216</text>
+<text x="28" y="466" font-size="18" font-weight="normal" text-anchor="start" fill="#18283a">Location</text>
+<path d="M290.153 453 L303.609 467" stroke="#92a0ae" stroke-width="2.5"/><circle cx="290.153" cy="453" r="5.5" fill="#49548b"/><rect x="298.109" y="461.5" width="11" height="11" fill="#006b65"/>
+<text x="755" y="466" font-size="18" font-weight="normal" text-anchor="end" fill="#49548b">0.6820</text>
+<text x="863" y="466" font-size="18" font-weight="bold" text-anchor="end" fill="#006b65">0.6942</text>
+<text x="989" y="466" font-size="18" font-weight="normal" text-anchor="end" fill="#006b65">+0.0122</text>
+<circle cx="34" cy="510" r="5.5" fill="#49548b"/><rect x="251" y="504.5" width="11" height="11" fill="#006b65"/>
+<text x="50" y="516" font-size="17" font-weight="normal" text-anchor="start" fill="#49548b">Historical Llama</text>
+<text x="273" y="516" font-size="17" font-weight="normal" text-anchor="start" fill="#006b65">Three-model majority vote</text>
+<text x="989" y="516" font-size="16" font-weight="normal" text-anchor="end" fill="#465768">Axis shows 0.60 to 1.00</text>
+</g></svg>

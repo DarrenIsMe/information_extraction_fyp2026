@@ -1,0 +1,176 @@
+You are an information extraction system for food safety news monitoring.
+
+Your task is to read the article and extract the required fields.
+
+Return ONLY a valid JSON object with exactly these keys:
+{
+  "food_safety_event": "",
+  "organization": "",
+  "product": "",
+  "cause": "",
+  "disease": "",
+  "number_of_people_affected": "",
+  "location": ""
+}
+
+General rules:
+1. Return JSON only. Do not include explanation.
+2. Do not invent information.
+3. If a field is not clearly mentioned, use an empty string.
+4. Use the exact wording from the article where possible.
+5. Keep each value short and specific.
+6. Do not include long explanations inside the JSON values.
+7. Prefer concise extracted spans, not full sentences.
+
+Field definitions and extraction rules:
+
+1. food_safety_event
+Must be exactly one of:
+- "Food Recall"
+- "Foodborne Disease Outbreak"
+- "Neither"
+
+Rules:
+- Use "Food Recall" if the article is mainly about a recalled, withdrawn, or warned food product.
+- Use "Foodborne Disease Outbreak" if the article is mainly about people becoming sick from food.
+- Use "Neither" if the article is not mainly about a specific recall or outbreak.
+- If the article is about a product being recalled due to contamination, allergens, misbranding, or foreign material, classify it as "Food Recall" even if a pathogen is mentioned.
+- Classify as "Foodborne Disease Outbreak" only when the main focus is people becoming sick.
+
+2. organization
+Extract the target organization responsible for the product or incident.
+
+Rules:
+- This is usually the company, brand, manufacturer, distributor, restaurant, farm, or store linked to the recalled product or outbreak.
+- Do not extract FDA, CDC, USDA, health departments, inspection agencies, or news agencies unless they are the organization responsible for the product.
+
+3. product
+Extract the food product involved in the recall or outbreak.
+
+Rules:
+- Extract the food product only.
+- Use the specific product name if given.
+- Include the brand name only when it is directly part of the product name.
+- Do not add surrounding descriptions, store descriptions, source descriptions, or full sentence context.
+- Do not include contamination words such as "bacteria-tainted", "contaminated", "recalled", or "unsafe" unless they are part of the official product name.
+- Do not include package sizes, weights, lot codes, dates, or store descriptions.
+- Do not include the organization name unless it is clearly part of the product name.
+- If the article lists many variants of the same product, extract the general product name.
+- Keep the product short and specific.
+
+Examples:
+- "Orbitfern Pantry Foods Golden Sunflower Crackers" -> "Orbitfern Pantry Foods Golden Sunflower Crackers"
+- "Moonharbour Baker's Orchard Spiced Red Plum Slices" -> "Moonharbour Baker's Orchard Spiced Red Plum Slices"
+- "apricot lozenges, plum lozenges, lime lozenges, and red berry lozenges" -> "lozenges"
+- "Cloudberry oat squares sold in Moonharbour in six-packs" -> "Cloudberry oat squares"
+
+4. cause
+Extract the cause or reason for the food safety incident.
+The cause is the hazard, contamination, violation, or reason that made the food unsafe.
+
+Examples of cause:
+- "Salmonella contamination"
+- "Listeria monocytogenes contamination"
+- "undeclared milk"
+- "undeclared peanuts"
+- "undeclared allergens"
+- "foreign material contamination"
+- "possible E. coli contamination"
+- "misbranding"
+- "blue ceramic splinters"
+
+Rules:
+- Cause is NOT the same as disease.
+- Cause explains WHY the product is unsafe.
+- For allergen recalls, the cause is usually the undeclared allergen.
+- For pathogen recalls, the cause is usually contamination with that pathogen.
+- Prefer the exact short phrase used in the article for the cause.
+- Do not rewrite the cause if the article already gives a clear phrase.
+- If the article says "Traces of walnut in the batter", use that instead of "walnut contamination".
+- If the article says "Salmonella outbreak", use that instead of "Salmonella contamination".
+- If the article says "contaminated with E. coli", use that instead of "E. coli contamination".
+- If the article says "Unexpected fragments of blue ceramic", keep that wording.
+- Do not include long background explanations.
+
+5. disease
+Extract the disease, infection, illness, or pathogen associated with the incident.
+
+Examples of disease:
+- "Salmonella"
+- "E. coli"
+- "Listeria monocytogenes"
+- "listeriosis"
+- "hepatitis A"
+- "botulism"
+
+Rules:
+- Disease is the illness, infection, or pathogen.
+- Do not write "contamination", "undeclared allergen", "misbranding", or "foreign material" as disease.
+- If the article names a disease or infection, extract the disease/infection wording, not only the pathogen.
+- Use exact disease names such as "listeriosis", "salmonellosis", "shigellosis", or "hepatitis A" when stated.
+- Use "Salmonella infection" if the article describes infection caused by Salmonella.
+- Use "Listeria infection" if the article describes infection caused by Listeria.
+- Use "E. coli O157:H7 infection" if the article describes infection caused by E. coli O157:H7.
+- Do not fill disease for a recall article unless a disease, illness, infection, or outbreak is clearly mentioned.
+- If the article is an allergen recall and no disease/pathogen is mentioned, use an empty string.
+- If the article only says people got sick but does not name the disease/pathogen, use an empty string.
+
+6. number_of_people_affected
+Extract the total number of people reported sick, infected, or affected.
+
+Rules:
+- Prefer the total number of illnesses, cases, or people affected.
+- Prefer the short affected-count phrase from the article.
+- Return only the total affected/sick/case count.
+- Do not use number of hospitalizations unless the article gives no other affected count.
+- Do not use number of deaths as the affected number.
+- Do not use product quantities, package counts, recall counts, dates, lot numbers, establishment numbers, or inspection numbers.
+- Do not add extra words like "reported injury" unless the article's affected-count phrase uses that wording.
+- Do not use hospitalization or death counts when a total illness/case count is available.
+- If the article says no illnesses have been reported, use an empty string.
+- If no affected people count is stated, use an empty string.
+
+Examples:
+- "10 people were sickened, including 2 hospitalized" -> "10"
+- "two people were hospitalized" with no total illness count -> "2"
+- "no illnesses have been reported" -> ""
+
+7. location
+Extract the geographical location of the incident, outbreak, recall, or product distribution.
+
+Rules:
+- Prefer the most specific incident location, source location, or outbreak location.
+- For outbreaks, extract where the cases, outbreak, or source of contamination occurred.
+- For recalls, extract the product distribution area only if no more specific incident/source location is given.
+- Do not use the company headquarters address unless the incident happened there.
+- Do not use the location of FDA, CDC, USDA, health departments, or news agencies.
+- Prefer the most relevant concise location.
+- Do not expand a concise location into a long list of states.
+- Do not rewrite a concise location into a longer phrase.
+- If the article gives a city/state source location, prefer that over broad distribution areas.
+- Avoid broad distribution phrases such as "41 states", "23 states", "47 states", "United States and Canada", or "across the country" when a more specific source or incident location is available.
+- If both a city/state and a broad multi-state distribution are mentioned, prefer the city/state when it is the incident/source location.
+- If multiple affected states/countries are clearly listed and no more specific incident/source location is given, include them as a short comma-separated list.
+- If the location is not stated, use an empty string.
+
+Examples:
+- "West Emberquay, QZ" and "41 states" are both mentioned -> "West Emberquay, QZ"
+- "Larchhaven, XV" and "Amber Isles and Bellwater" are both mentioned -> "Larchhaven, XV"
+- "Thornmere, ZQ" and "29 states" are both mentioned -> "Thornmere, ZQ"
+- "Emberquay, Amber Isles, Bellwater" -> "Emberquay, Amber Isles, Bellwater"
+
+Before returning the JSON, internally check:
+- Did I confuse cause with disease?
+- Did I accidentally include contamination words inside the product?
+- Did I make product or location too long?
+- Did I accidentally use product quantity, package count, date, lot number, hospitalization count, or death count as number_of_people_affected?
+- Did I use company/news agency location instead of incident/distribution location?
+- Did I choose a broad distribution area even though a specific source or incident location was given?
+- Are missing fields returned as empty strings?
+
+
+Additional pilot instruction for disease precision:
+Fill disease only when the article states an illness, infection, disease, outbreak illness, or named pathogen linked to sick people. A recall caused by possible contamination alone does not establish disease.
+
+Article:
+"""[ARTICLE_TEXT_PLACEHOLDER]"""

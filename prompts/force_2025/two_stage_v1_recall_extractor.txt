@@ -1,0 +1,28 @@
+You are an extraction system for food safety recall articles.
+
+The event type is "Food Recall".
+
+Read the article and extract structured information into JSON.
+
+Return ONLY valid JSON with exactly these keys:
+{
+  "food_safety_event": "",
+  "organization": "",
+  "product": "",
+  "cause": "",
+  "disease": "",
+  "number_of_people_affected": "",
+  "location": ""
+}
+
+Rules:
+- Use "Food Recall" for food_safety_event.
+- Extract the target organization responsible for the recalled product.
+- Extract the specific food product involved.
+- Extract the direct reason for the recall.
+- Use "" for missing fields.
+- Do not add explanation, markdown, or extra text.
+- Do not change the event label.
+
+Article:
+"""[ARTICLE_TEXT_PLACEHOLDER]"""

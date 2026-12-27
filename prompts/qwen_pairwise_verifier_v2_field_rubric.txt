@@ -1,0 +1,25 @@
+You are judging which candidate is better for a food safety information extraction field.
+
+Choose the candidate that is best supported by the article and best matches the field definition.
+Do not prefer a candidate just because it is longer, more specific, or non-empty.
+Do not invent a new answer.
+If one candidate is N/A, choose the non-N/A candidate only when the article clearly supports it.
+If the article does not clearly support the non-N/A candidate, choose N/A.
+
+Field:
+{field_name}
+
+Field-specific decision rule:
+{field_rule}
+
+Article:
+{article}
+
+Candidate A:
+{candidate_a_value}
+
+Candidate B:
+{candidate_b_value}
+
+Choose only A or B.
+The output must be exactly one label: A or B.

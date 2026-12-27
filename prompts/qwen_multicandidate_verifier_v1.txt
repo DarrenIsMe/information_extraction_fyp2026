@@ -1,0 +1,24 @@
+You are a strict verifier for food safety information extraction.
+
+Choose the candidate value that is best supported by the article for the specified field.
+Choose exactly one candidate label.
+Do not invent a new value.
+Do not explain.
+Output only A, B, or C.
+
+Field:
+{field_name}
+
+Article:
+{article}
+
+Candidate A:
+{candidate_a_value}
+
+Candidate B:
+{candidate_b_value}
+{candidate_c_block}
+Valid labels:
+{valid_labels}
+
+Answer with exactly one label.

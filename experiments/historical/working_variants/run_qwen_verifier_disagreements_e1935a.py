@@ -1,0 +1,401 @@
+"""
+Run Qwen2.5-7B-Instruct as a prompt-only pairwise verifier.
+
+The verifier sees only the article, field name, and two candidate values.
+Gold labels and correctness flags are copied to outputs for offline analysis,
+but they are never included in the verifier prompt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.evaluate import exact_match, value_to_string
+
+
+DEFAULT_INPUT_PATH = (
+    PROJECT_ROOT
+    / "outputs"
+    / "lora_model_comparison"
+    / "llama3_1_8b_vs_qwen2_5_7b_full_validation"
+    / "verifier_input_disagreements.jsonl"
+)
+DEFAULT_OUTPUT_DIR = (
+    PROJECT_ROOT
+    / "outputs"
+    / "lora_model_comparison"
+    / "llama3_1_8b_vs_qwen2_5_7b_full_validation"
+    / "qwen_verifier_v1"
+)
+DEFAULT_PROMPT_PATH = PROJECT_ROOT / "prompts" / "qwen_pairwise_verifier_v1.txt"
+
+LLAMA_VALUE_KEY = "llama3_1_8b_lora_sft_value"
+QWEN_VALUE_KEY = "qwen2_5_7b_lora_sft_value"
+LLAMA_CORRECT_KEY = "llama3_1_8b_lora_sft_correct"
+QWEN_CORRECT_KEY = "qwen2_5_7b_lora_sft_correct"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run Qwen prompt-only verifier on model disagreements.")
+    parser.add_argument("--input", default=str(DEFAULT_INPUT_PATH))
+    parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
+    parser.add_argument("--model_name_or_path", default="Qwen/Qwen2.5-7B-Instruct")
+    parser.add_argument("--prompt-path", default=str(DEFAULT_PROMPT_PATH))
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--max_new_tokens", type=int, default=8)
+    parser.add_argument("--max_input_tokens", type=int, default=4096)
+    parser.add_argument("--trust_remote_code", action=argparse.BooleanOptionalAction, default=False)
+    return parser.parse_args()
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        raise FileNotFoundError(f"Verifier input file not found: {path}")
+
+    rows = []
+    with path.open("r", encoding="utf-8") as f:
+        for line_no, line in enumerate(f, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid JSONL at {path} line {line_no}: {exc}") from exc
+            if not isinstance(row, dict):
+                raise ValueError(f"Expected JSON object at {path} line {line_no}.")
+            rows.append(row)
+    return rows
+
+
+def load_prompt_template(path: Path) -> str:
+    if not path.exists():
+        raise FileNotFoundError(f"Prompt template not found: {path}")
+    return path.read_text(encoding="utf-8")
+
+
+def require_input_keys(rows: list[dict[str, Any]]) -> None:
+    required = [
+        "docid",
+        "field",
+        LLAMA_VALUE_KEY,
+        QWEN_VALUE_KEY,
+        "gold_value",
+        LLAMA_CORRECT_KEY,
+        QWEN_CORRECT_KEY,
+        "text",
+    ]
+    for idx, row in enumerate(rows):
+        missing = [key for key in required if key not in row]
+        if missing:
+            raise ValueError(f"Input row {idx} is missing required keys: {missing}")
+
+
+def build_prompt(template: str, row: dict[str, Any]) -> str:
+    return template.format(
+        article=value_to_string(row.get("text", "")),
+        field_name=value_to_string(row.get("field", "")),
+        llama_value=value_to_string(row.get(LLAMA_VALUE_KEY, "")),
+        qwen_value=value_to_string(row.get(QWEN_VALUE_KEY, "")),
+    )
+
+
+def parse_choice(raw_output: Any) -> str:
+    raw = value_to_string(raw_output).strip().lower()
+    if raw == "llama":
+        return "llama"
+    if raw == "qwen":
+        return "qwen"
+    has_llama = "llama" in raw
+    has_qwen = "qwen" in raw
+    if has_llama and not has_qwen:
+        return "llama"
+    if has_qwen and not has_llama:
+        return "qwen"
+    return "parse_failed"
+
+
+def selected_value_for_choice(choice: str, llama_value: Any, qwen_value: Any) -> str:
+    if choice == "qwen":
+        return value_to_string(qwen_value)
+    return value_to_string(llama_value)
+
+
+def boolish_to_int(value: Any) -> int:
+    normalized = value_to_string(value).strip().lower()
+    if normalized in {"1", "true", "yes", "y"}:
+        return 1
+    return 0
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def save_progress(records: list[dict[str, Any]], output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    decisions_path = output_dir / "qwen_verifier_decisions.csv"
+    decisions_jsonl_path = output_dir / "qwen_verifier_decisions.jsonl"
+    failures_path = output_dir / "qwen_verifier_parse_failures.csv"
+
+    decisions = pd.DataFrame(records)
+    decisions.to_csv(decisions_path, index=False, encoding="utf-8")
+    write_jsonl(decisions_jsonl_path, records)
+
+    if records:
+        failures = decisions[decisions["parsed_choice"] == "parse_failed"].copy()
+    else:
+        failures = pd.DataFrame()
+    failures.to_csv(failures_path, index=False, encoding="utf-8")
+
+
+def save_summary(records: list[dict[str, Any]], output_dir: Path, args: argparse.Namespace) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    total = len(records)
+    parse_failed = sum(1 for row in records if row["parsed_choice"] == "parse_failed")
+    llama_choices = sum(1 for row in records if row["parsed_choice"] == "llama")
+    qwen_choices = sum(1 for row in records if row["parsed_choice"] == "qwen")
+    verifier_correct_count = sum(int(row["verifier_correct"]) for row in records)
+
+    summary = {
+        "model_name_or_path": args.model_name_or_path,
+        "input": args.input,
+        "output_dir": args.output_dir,
+        "prompt_path": args.prompt_path,
+        "limit": args.limit,
+        "n_rows_completed": total,
+        "llama_choices": llama_choices,
+        "qwen_choices": qwen_choices,
+        "parse_failed": parse_failed,
+        "verifier_correct_count": verifier_correct_count,
+        "verifier_exact_accuracy": verifier_correct_count / total if total else None,
+        "do_sample": False,
+        "max_new_tokens": args.max_new_tokens,
+        "max_input_tokens": args.max_input_tokens,
+        "torch_dtype": "float16",
+        "device_map": "auto",
+    }
+    with (output_dir / "verifier_decision_summary.json").open("w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+
+
+def load_existing_records(output_dir: Path) -> list[dict[str, Any]]:
+    path = output_dir / "qwen_verifier_decisions.csv"
+    if not path.exists():
+        return []
+    return pd.read_csv(path, dtype=str, keep_default_na=False).to_dict("records")
+
+
+def completed_row_indices(records: list[dict[str, Any]]) -> set[int]:
+    completed = set()
+    for row in records:
+        try:
+            completed.add(int(row["row_index"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+    return completed
+
+
+def load_tokenizer(model_name_or_path: str, trust_remote_code: bool) -> Any:
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, trust_remote_code=trust_remote_code)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "left"
+    return tokenizer
+
+
+def load_model(model_name_or_path: str, trust_remote_code: bool) -> Any:
+    import torch
+    from transformers import AutoModelForCausalLM
+
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name_or_path,
+        torch_dtype=torch.float16,
+        device_map="auto",
+        trust_remote_code=trust_remote_code,
+    )
+    model.eval()
+    return model
+
+
+def get_input_device(model: Any) -> Any:
+    try:
+        return next(model.parameters()).device
+    except StopIteration as exc:
+        raise RuntimeError("Model has no parameters; cannot choose input device.") from exc
+
+
+def get_eos_token_ids(tokenizer: Any) -> int | list[int] | None:
+    eos_ids = []
+    if tokenizer.eos_token_id is not None:
+        if isinstance(tokenizer.eos_token_id, list):
+            eos_ids.extend(tokenizer.eos_token_id)
+        else:
+            eos_ids.append(tokenizer.eos_token_id)
+
+    im_end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
+    unk_id = tokenizer.unk_token_id
+    if isinstance(im_end_id, int) and im_end_id >= 0 and im_end_id != unk_id:
+        eos_ids.append(im_end_id)
+
+    unique_ids = []
+    for token_id in eos_ids:
+        if token_id not in unique_ids:
+            unique_ids.append(token_id)
+
+    if not unique_ids:
+        return None
+    if len(unique_ids) == 1:
+        return unique_ids[0]
+    return unique_ids
+
+
+def generate_choice(
+    model: Any,
+    tokenizer: Any,
+    prompt: str,
+    max_new_tokens: int,
+    max_input_tokens: int,
+) -> str:
+    import torch
+    from transformers import GenerationConfig
+
+    messages = [{"role": "user", "content": prompt}]
+    input_ids = tokenizer.apply_chat_template(
+        messages,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_tensors="pt",
+    )
+    if int(input_ids.shape[-1]) > max_input_tokens:
+        input_ids = input_ids[:, -max_input_tokens:]
+
+    input_ids = input_ids.to(get_input_device(model))
+    attention_mask = torch.ones_like(input_ids)
+    generation_config = GenerationConfig(
+        max_new_tokens=max_new_tokens,
+        do_sample=False,
+        pad_token_id=tokenizer.pad_token_id,
+        eos_token_id=get_eos_token_ids(tokenizer),
+    )
+
+    with torch.no_grad():
+        output_ids = model.generate(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            generation_config=generation_config,
+        )
+
+    generated_ids = output_ids[0, input_ids.shape[-1] :]
+    return tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
+
+
+def build_output_record(row_index: int, row: dict[str, Any], raw_output: str) -> dict[str, Any]:
+    llama_value = value_to_string(row.get(LLAMA_VALUE_KEY, ""))
+    qwen_value = value_to_string(row.get(QWEN_VALUE_KEY, ""))
+    gold_value = value_to_string(row.get("gold_value", ""))
+    parsed_choice = parse_choice(raw_output)
+    selected_value = selected_value_for_choice(parsed_choice, llama_value, qwen_value)
+    verifier_correct = int(exact_match(selected_value, gold_value) == 1.0)
+
+    return {
+        "row_index": row_index,
+        "docid": value_to_string(row.get("docid", "")),
+        "field": value_to_string(row.get("field", "")),
+        "llama_value": llama_value,
+        "qwen_value": qwen_value,
+        "raw_verifier_output": raw_output,
+        "parsed_choice": parsed_choice,
+        "selected_value": selected_value,
+        "gold_value": gold_value,
+        "llama_correct": boolish_to_int(row.get(LLAMA_CORRECT_KEY, "")),
+        "qwen_correct": boolish_to_int(row.get(QWEN_CORRECT_KEY, "")),
+        "verifier_correct": verifier_correct,
+    }
+
+
+def main() -> None:
+    args = parse_args()
+
+    if args.limit is not None and args.limit <= 0:
+        raise ValueError("--limit must be positive when provided.")
+    if args.max_new_tokens <= 0:
+        raise ValueError("--max_new_tokens must be positive.")
+    if args.max_input_tokens <= 0:
+        raise ValueError("--max_input_tokens must be positive.")
+
+    input_path = Path(args.input)
+    output_dir = Path(args.output_dir)
+    prompt_template = load_prompt_template(Path(args.prompt_path))
+    rows = read_jsonl(input_path)
+    require_input_keys(rows)
+    if args.limit is not None:
+        rows = rows[: args.limit]
+
+    records = load_existing_records(output_dir) if args.resume else []
+    completed = completed_row_indices(records)
+
+    print(f"Input rows selected: {len(rows)}")
+    print(f"Resume: {args.resume}")
+    print(f"Already completed rows: {len(completed)}")
+    print(f"Output directory: {output_dir}")
+
+    if len(completed) < len(rows):
+        tokenizer = load_tokenizer(args.model_name_or_path, args.trust_remote_code)
+        model = load_model(args.model_name_or_path, args.trust_remote_code)
+        print(f"Model input device: {get_input_device(model)}")
+    else:
+        tokenizer = None
+        model = None
+        print("All selected rows already complete. Rebuilding summary only.")
+
+    for row_index, row in enumerate(rows):
+        if row_index in completed:
+            continue
+
+        prompt = build_prompt(prompt_template, row)
+        started_at = time.perf_counter()
+        raw_output = generate_choice(
+            model=model,
+            tokenizer=tokenizer,
+            prompt=prompt,
+            max_new_tokens=args.max_new_tokens,
+            max_input_tokens=args.max_input_tokens,
+        )
+        elapsed = time.perf_counter() - started_at
+        record = build_output_record(row_index, row, raw_output)
+        record["elapsed_seconds"] = round(elapsed, 3)
+        records.append(record)
+        completed.add(row_index)
+        save_progress(records, output_dir)
+        print(
+            f"[{row_index + 1}/{len(rows)}] docid={record['docid']} field={record['field']} "
+            f"choice={record['parsed_choice']} verifier_correct={record['verifier_correct']} "
+            f"elapsed_seconds={elapsed:.2f}"
+        )
+
+    records = sorted(records, key=lambda item: int(item["row_index"]))
+    save_progress(records, output_dir)
+    save_summary(records, output_dir, args)
+    print(f"Saved verifier outputs to: {output_dir}")
+
+
+if __name__ == "__main__":
+    main()

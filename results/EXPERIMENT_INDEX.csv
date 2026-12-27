@@ -1,0 +1,201 @@
+record_type,id,name,family,historical_date,dataset,split,sample_size,historical_status,scope,tuned_on_validation,gold_aware
+historical result record,prompt_llama3_1_8b_prompt_v1_20,llama3_1_8b_prompt_v1_20,Prompt engineering,11/5/2026 13:11,FORCE,pilot_subset,20,complete,20 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v2_20,llama3_1_8b_prompt_v2_20,Prompt engineering,11/5/2026 13:27,FORCE,pilot_subset,20,complete,20 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v2_50,llama3_1_8b_prompt_v2_50,Prompt engineering,11/5/2026 15:54,FORCE,pilot_subset,50,complete,50 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v3_50,llama3_1_8b_prompt_v3_50,Prompt engineering,11/5/2026 16:25,FORCE,pilot_subset,50,complete,50 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v4_50,llama3_1_8b_prompt_v4_50,Prompt engineering,11/5/2026 17:08,FORCE,pilot_subset,50,complete,50 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_50,llama3_1_8b_prompt_v5_50,Prompt engineering,11/5/2026 17:33,FORCE,pilot_subset,50,complete,50 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_100,llama3_1_8b_prompt_v5_100,Prompt engineering,11/5/2026 18:09,FORCE,pilot_subset,100,complete,100 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v2.1_100,llama3_1_8b_prompt_v2.1_100,Prompt engineering,11/5/2026 21:44,FORCE,pilot_subset,100,complete,100 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_train_dev_100,llama3_1_8b_prompt_v5_train_dev_100,Prompt engineering,11/5/2026 22:45,FORCE,internal_train_dev_sample,100,complete,100 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v2_train_dev_100,llama3_1_8b_prompt_v2_train_dev_100,Prompt engineering,11/5/2026 23:31,FORCE,internal_train_dev_sample,100,complete,100 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5.1_validation_full_full,llama3_1_8b_prompt_v5.1_validation_full_full,Prompt engineering,12/5/2026 11:14,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_validation_full_5,llama3_1_8b_prompt_v5_validation_full_5,Prompt engineering,13/5/2026 15:24,FORCE,pilot_subset,5,complete,5 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_train_sample_5,llama3_1_8b_prompt_v5_train_sample_5,Prompt engineering,15/5/2026 11:29,FORCE,training_sample,5,complete,5 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v5_validation_sample_5,llama3_1_8b_prompt_v5_validation_sample_5,Prompt engineering,15/5/2026 12:49,FORCE,validation,5,complete,5 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v6_train_sample_30,llama3_1_8b_prompt_v6_train_sample_30,Prompt engineering,2026-05-19 14:35:03,FORCE,train,30,complete,30 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_v6_validation_full,llama3_1_8b_prompt_v6_validation_full,Prompt engineering,2026-05-19 17:17:20,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_fs1_train_sample_30,llama3_1_8b_prompt_fs1_train_sample_30,Prompt engineering,2026-05-20 12:38:10,FORCE,train,30,complete,30 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_fs1_validation_full,llama3_1_8b_prompt_fs1_validation_full,Prompt engineering,2026-05-20 14:56:10,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_fs2_train_sample_30,llama3_1_8b_prompt_fs2_train_sample_30,Prompt engineering,2026-05-21 18:20:55,FORCE,train,30,complete,30 examples,false,false
+historical result record,prompt_llama3_1_8b_prompt_fs2_validation_full,llama3_1_8b_prompt_fs2_validation_full,Prompt engineering,2026-05-21 20:15:45,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,gepa_gepa_pilot_01__opt_train__candidate_01__llama3_1_8b_candidate_01_opt_train_50_evaluation,llama3_1_8b_candidate_01_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__opt_train__candidate_02__llama3_1_8b_candidate_02_opt_train_50_evaluation,llama3_1_8b_candidate_02_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__opt_train__candidate_03__llama3_1_8b_candidate_03_opt_train_50_evaluation,llama3_1_8b_candidate_03_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__opt_train__candidate_04__llama3_1_8b_candidate_04_opt_train_50_evaluation,llama3_1_8b_candidate_04_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__opt_train__candidate_05__llama3_1_8b_candidate_05_opt_train_50_evaluation,llama3_1_8b_candidate_05_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__train_dev__candidate_01__llama3_1_8b_candidate_01_train_dev_50_evaluation,llama3_1_8b_candidate_01_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__train_dev__candidate_02__llama3_1_8b_candidate_02_train_dev_50_evaluation,llama3_1_8b_candidate_02_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__train_dev__candidate_04__llama3_1_8b_candidate_04_train_dev_50_evaluation,llama3_1_8b_candidate_04_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_01__train_dev__prompt_v5__llama3_1_8b_prompt_v5_train_dev_50_evaluation,llama3_1_8b_prompt_v5_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__opt_train__candidate_06__llama3_1_8b_candidate_06_opt_train_50_evaluation,llama3_1_8b_candidate_06_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__opt_train__candidate_07__llama3_1_8b_candidate_07_opt_train_50_evaluation,llama3_1_8b_candidate_07_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__opt_train__candidate_08__llama3_1_8b_candidate_08_opt_train_50_evaluation,llama3_1_8b_candidate_08_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__opt_train__candidate_09__llama3_1_8b_candidate_09_opt_train_50_evaluation,llama3_1_8b_candidate_09_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__opt_train__candidate_10__llama3_1_8b_candidate_10_opt_train_50_evaluation,llama3_1_8b_candidate_10_opt_train_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__train_dev__candidate_06__llama3_1_8b_candidate_06_train_dev_50_evaluation,llama3_1_8b_candidate_06_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__train_dev__candidate_08__llama3_1_8b_candidate_08_train_dev_50_evaluation,llama3_1_8b_candidate_08_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__train_dev__candidate_10__llama3_1_8b_candidate_10_train_dev_50_evaluation,llama3_1_8b_candidate_10_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,gepa_gepa_pilot_02__train_dev__prompt_v5__llama3_1_8b_prompt_v5_train_dev_50_evaluation,llama3_1_8b_prompt_v5_train_dev_50_evaluation,Prompt engineering,,FORCE,prompt_search_50,50,complete,50-example optimisation/development subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v1_train_sample_100_evaluation,llama3_1_8b_two_stage_v1_train_sample_100_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,100,complete,pilot subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v1_train_sample_30_evaluation,llama3_1_8b_two_stage_v1_train_sample_30_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,30,complete,pilot subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v2_train_sample_100_evaluation,llama3_1_8b_two_stage_v2_train_sample_100_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,100,complete,pilot subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v3_train_sample_100_evaluation,llama3_1_8b_two_stage_v3_train_sample_100_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,100,complete,pilot subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v3_validation_full_evaluation,llama3_1_8b_two_stage_v3_validation_full_evaluation,Prompt engineering,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v3_validation_sample_5_evaluation,llama3_1_8b_two_stage_v3_validation_sample_5_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,5,complete,pilot subset,false,false
+historical result record,two_stage_llama3_1_8b_two_stage_v4_train_sample_100_evaluation,llama3_1_8b_two_stage_v4_train_sample_100_evaluation,Prompt engineering,,FORCE,training_or_validation_pilot,100,complete,pilot subset,false,false
+historical result record,weak_llama3_1_8b_v5_weak_field_correction_v1_train_sample_100_evaluation,llama3_1_8b_v5_weak_field_correction_v1_train_sample_100_evaluation,Post-SFT/prompt adaptation,,FORCE,training_sample_100,100,complete,100-example pilot,false,false
+historical result record,weak_llama3_1_8b_v5_weak_field_correction_v2_train_sample_100_evaluation,llama3_1_8b_v5_weak_field_correction_v2_train_sample_100_evaluation,Post-SFT/prompt adaptation,,FORCE,training_sample_100,100,complete,100-example pilot,false,false
+historical result record,prompt_candidate10_official,GEPA candidate 10 official validation,Prompt engineering,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_hist_official,Llama 3.1 8B LoRA-SFT historical baseline,Supervised fine-tuning,2026-06-08,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_dev,Llama 3.1 8B LoRA-SFT,Supervised fine-tuning,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,llama_fresh_seed42,Fresh Llama 1-epoch seed 42,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_fresh_seed123,Fresh Llama 1-epoch seed 123,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_fresh_seed456,Fresh Llama 1-epoch seed 456,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_fresh_seed789,Fresh Llama 1-epoch seed 789,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_fresh_seed2026,Fresh Llama 1-epoch seed 2026,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,llama_five_seed_mean,Fresh Llama five-seed mean,Supervised fine-tuning,,FORCE,official_validation_357,357,complete,5 runs x 357 examples,false,false
+historical result record,llama_2epoch,Llama 3.1 8B LoRA-SFT 2 epochs,Supervised fine-tuning,2026-07,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,qwen_official,Qwen 2.5 7B LoRA-SFT,Supervised fine-tuning,2026-06-09,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,mistral_official,Mistral 7B LoRA-SFT truncation-fixed,Supervised fine-tuning,2026-07-21,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,gemma_official,Gemma 2 9B LoRA-SFT,Supervised fine-tuning,2026-10-08,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,qwen_prompt_official,Qwen 2.5 7B prompt V5 baseline,Prompt engineering,2026-06,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,qwen_dev,Qwen 2.5 7B LoRA-SFT DEV,Supervised fine-tuning,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,mistral_dev,Mistral 7B LoRA-SFT DEV,Supervised fine-tuning,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,gemma_dev,Gemma 2 9B LoRA-SFT DEV,Supervised fine-tuning,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,llama_dev_zero_shot_6144,Llama SFT zero-shot DEV control,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,llama_dev_3shot,Llama SFT fixed three-shot DEV,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,stage2_targeted_dev,Targeted Stage-2 continuation,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,stage1_stage2_product_hybrid_dev,Stage-1 plus Stage-2 product-only hybrid,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,evidence_first_direct_pilot50,Direct extraction control on evidence-first pilot,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_pilot_50,50,complete,50 examples x 5 fields,false,false
+historical result record,evidence_first_pilot50,Evidence-first extraction pilot,Post-SFT/prompt adaptation,,FORCE,internal_sft_dev_pilot_50,50,complete,50 examples x 5 fields,false,false
+historical result record,clean_C0,Cleaning ablation C0,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,clean_C1,Cleaning ablation C1,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,clean_C2,Cleaning ablation C2,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,clean_C3,Cleaning ablation C3,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,clean_T0,Cleaning ablation T0,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,clean_M0,Cleaning ablation M0,Dataset cleaning,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,revised_r1,Revised FORCE R1 event-label revision,Revised FORCE,2026-08-23,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,revised_r2,Revised FORCE R2 weak-field auxiliary,Revised FORCE,2026-08-25,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,revised_joint_v1,Revised FORCE Joint Entity-Target V1,Revised FORCE,2026-09-01,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,task2_only_dev,Task-2-only Llama SFT DEV,Task-specific modelling,,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,task2_only_official,Task-2-only Llama SFT official validation,Task-specific modelling,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lq_verifier_v1,Llama+Qwen verifier V1,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lq_verifier_v2,Llama+Qwen verifier V2 field rubric,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lq_gated_disease_number,Llama+Qwen gated verifier: disease+number,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,true,false
+historical result record,lq_global_margin,Llama+Qwen global margin selector,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,true,false
+historical result record,lq_per_field_margin,Llama+Qwen per-field margin selector,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,true,false
+historical result record,lq_pair_oracle,Llama+Qwen pair oracle,Llama + Qwen ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,true
+historical result record,lqm_majority,Llama+Qwen+Mistral majority,Llama + Qwen + Mistral ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lqm_dev_field_selector,Llama+Qwen+Mistral DEV-tuned field selector,Llama + Qwen + Mistral ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lqm_learned_selector,Llama+Qwen+Mistral learned selector,Llama + Qwen + Mistral ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lqm_qwen_multiverifier,Llama+Qwen+Mistral Qwen multi-candidate verifier,Llama + Qwen + Mistral ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,false
+historical result record,lqm_oracle,Llama+Qwen+Mistral three-model oracle,Llama + Qwen + Mistral ensembles,,FORCE,official_validation_357,357,complete,357 examples,false,true
+historical result record,lqg_v1_majority_dev,Llama+Qwen+Gemma V1 majority,Llama + Qwen + Gemma ensembles,2026-10-03,FORCE,internal_sft_dev_317,317,complete,317 examples,false,false
+historical result record,lqg_v3_dev,Llama+Qwen+Gemma V3 Qwen evidence verifier,Llama + Qwen + Gemma ensembles,2026-10-04,FORCE,internal_sft_dev_317,317,complete,317 reconstruction; 65 adjudicated cases,false,false
+historical result record,lqg_v2_confidence,LQG V2 confidence diagnostics,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,complete,65 all-three-different field cases,false,false
+historical result record,lqg_v4_reasoning_320,LQG V4 structured adjudicator maxnew320,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,incomplete_or_invalid,65 all-three-different field cases,false,false
+historical result record,lqg_v4_reasoning_512,LQG V4 structured adjudicator maxnew512,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,complete,65 all-three-different field cases,false,false
+historical result record,lqg_v5_field_aware,LQG V5 field-aware adjudicator,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,complete,65 all-three-different field cases,false,false
+historical result record,lqg_v6_strict,LQG V6 multi-verifier jury strict,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,failed_invalid,65 all-three-different field cases,false,false
+historical result record,lqg_v6_robust,LQG V6 robust abstention jury,Llama + Qwen + Gemma ensembles,2026-10,FORCE,internal_sft_dev_disagreement_subset_65,65,complete_diagnostic,65 all-three-different field cases,false,false
+supplementary run or analysis evidence,supplement_001,bio audit · audit summary,bio_audit,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_002,bio audit train v3 boundary · audit summary,bio_audit_train_v3_boundary,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_003,bio audit v2 · audit summary,bio_audit_v2,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_004,bio audit validation v1 · audit summary,bio_audit_validation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_005,bio audit validation v2 boundary · audit summary,bio_audit_validation_v2_boundary,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_006,cleaning ablation v1 · models · model c · run summary,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_007,cleaning ablation v1 · models · model c · training config resolved,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_008,cleaning ablation v1 · models · model m · run summary,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_009,cleaning ablation v1 · models · model m · training config resolved,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_010,cleaning ablation v1 · models · model o new · run summary,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_011,cleaning ablation v1 · models · model o new · training config resolved,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_012,cleaning ablation v1 · models · model t · run summary,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_013,cleaning ablation v1 · models · model t · training config resolved,cleaning_ablation_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_014,data analysis · force training weak fields · run summary,data_analysis,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_015,ensemble llama qwen gemma · evidence verifier v3 sft dev · smoke3 · run manifest,ensemble_llama_qwen_gemma,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_016,ensemble llama qwen gemma · field aware adjudicator v5 sft dev · smoke6 · run manifest,ensemble_llama_qwen_gemma,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_017,ensemble llama qwen gemma · multiverifier jury v6 sft dev · smoke3 · run manifest,ensemble_llama_qwen_gemma,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_018,ensemble llama qwen gemma · reasoning adjudicator v4 sft dev · smoke3 · run manifest,ensemble_llama_qwen_gemma,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_019,gemma2 9b it lora sft · direct json v2 response only full 1epoch · run summary,gemma2_9b_it_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_020,gemma2 9b it lora sft · direct json v2 response only full 1epoch · training config resolved,gemma2_9b_it_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_021,gemma2 9b it lora sft · direct json v2 response only smoke · run summary,gemma2_9b_it_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_022,gemma2 9b it lora sft · direct json v2 response only smoke · training config resolved,gemma2_9b_it_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_023,gemma2 9b it lora sft eval · direct json v2 response only smoke sft dev5 · run summary,gemma2_9b_it_lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_024,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed123 · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_025,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed123 · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_026,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed2026 · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_027,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed2026 · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_028,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed42 · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_029,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed42 · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_030,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed456 · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_031,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed456 · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_032,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed789 · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_033,llama3 1 8b lora sft · direct json v2 response only full 1epoch multiseed · seed789 · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_034,llama3 1 8b lora sft · direct json v2 response only full 2epoch · run summary,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_035,llama3 1 8b lora sft · direct json v2 response only full 2epoch · training config resolved,llama3_1_8b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_036,llama3 1 8b lora sft eval · fewshot 3shot dev v2 maxinput6144 · comparison · run summary,llama3_1_8b_lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_037,llama3 1 8b lora sft stage2 · targeted v1 1epoch lr5e5 · run summary,llama3_1_8b_lora_sft_stage2,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_038,llama3 1 8b lora sft stage2 · targeted v1 1epoch lr5e5 · training config resolved,llama3_1_8b_lora_sft_stage2,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_039,llama3 1 8b lora sft stage2 · targeted v1 smoke lr5e5 · run summary,llama3_1_8b_lora_sft_stage2,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_040,llama3 1 8b lora sft stage2 · targeted v1 smoke lr5e5 · training config resolved,llama3_1_8b_lora_sft_stage2,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_041,llama3 1 8b lora sft stage2 eval · stage1 vs stage2 dev comparison · run summary,llama3_1_8b_lora_sft_stage2_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_042,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · disagreement feature analysis · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_043,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · ensemble per field comparison · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_044,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · per field selector change analysis · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_045,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier margin sweep per field · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_046,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 change analysis · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_047,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 field rubric · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_048,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 field rubric · smoke10 · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_049,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · all fields · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_050,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · disease only · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_051,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · no product cause location · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_052,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · number only · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_053,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · organization disease number · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_054,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · organization only · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_055,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · qwen verifier v2 gated · previous margin allowed fields · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_056,lora model comparison · llama3 1 8b vs qwen2 5 7b full validation · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_057,lora model comparison · llama dev error analysis · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_058,lora model comparison · llama qwen mistral learned selector v1 failure analysis · run summary,lora_model_comparison,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_059,lora sft · direct json v2 response only full 1epoch · run summary,lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_060,lora sft · direct json v2 response only full 1epoch · training config resolved,lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_061,lora sft eval · direct json v2 response only full 1epoch · run summary,lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_062,lora sft eval · direct json v2 response only full 1epoch maxnew256 · run summary,lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_063,lora sft eval · direct json v2 response only full 1epoch smoke1 · run summary,lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_064,lora sft eval · direct json v2 response only full 1epoch smoke5 · run summary,lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_065,lora train medium smoke 200 · run summary,lora_train_medium_smoke_200,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_066,lora train medium smoke 200 · training config resolved,lora_train_medium_smoke_200,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_067,lora train smoke 20 · run summary,lora_train_smoke_20,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_068,lora train smoke 20 · training config resolved,lora_train_smoke_20,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_069,lora train smoke response only 20 · run summary,lora_train_smoke_response_only_20,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_070,lora train smoke response only 20 · training config resolved,lora_train_smoke_response_only_20,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_071,lora validate smoke · training config resolved,lora_validate_smoke,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_072,mistral 7b instruct v0 3 lora sft · direct json v2 response only full 1epoch · run summary,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_073,mistral 7b instruct v0 3 lora sft · direct json v2 response only full 1epoch · training config resolved,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_074,mistral 7b instruct v0 3 lora sft · direct json v2 response only smoke · run summary,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_075,mistral 7b instruct v0 3 lora sft · direct json v2 response only smoke · training config resolved,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_076,mistral 7b instruct v0 3 lora sft · direct json v2 response only truncation fixed full 1epoch · run summary,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_077,mistral 7b instruct v0 3 lora sft · direct json v2 response only truncation fixed full 1epoch · training config resolved,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_078,mistral 7b instruct v0 3 lora sft · direct json v2 response only truncation fixed smoke · run summary,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_079,mistral 7b instruct v0 3 lora sft · direct json v2 response only truncation fixed smoke · training config resolved,mistral_7b_instruct_v0_3_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_080,mistral 7b instruct v0 3 lora sft eval · direct json v2 response only smoke5 · run summary,mistral_7b_instruct_v0_3_lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_081,qwen2 5 7b lora sft · direct json v2 response only full 1epoch · run summary,qwen2_5_7b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_082,qwen2 5 7b lora sft · direct json v2 response only full 1epoch · training config resolved,qwen2_5_7b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_083,qwen2 5 7b lora sft · direct json v2 response only smoke · run summary,qwen2_5_7b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_084,qwen2 5 7b lora sft · direct json v2 response only smoke · training config resolved,qwen2_5_7b_lora_sft,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_085,qwen2 5 7b lora sft eval · direct json v2 response only smoke · run summary,qwen2_5_7b_lora_sft_eval,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_086,qwen2 5 7b prompt baseline · smoke5 hf · run summary,qwen2_5_7b_prompt_baseline,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_087,revised force · llama3 1 8b · joint entity target v1 · smoke v3 · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_088,revised force · llama3 1 8b · joint entity target v1 · smoke v3 · training config resolved,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_089,revised force · llama3 1 8b · joint entity target v1 · training · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_090,revised force · llama3 1 8b · joint entity target v1 · training · training config resolved,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_091,revised force · llama3 1 8b · r1 event revision · training · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_092,revised force · llama3 1 8b · r1 event revision · training · training config resolved,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_093,revised force · llama3 1 8b · r1 event revision · validation maxnew256 · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_094,revised force · llama3 1 8b · r2 weak field aux · stage a aux · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_095,revised force · llama3 1 8b · r2 weak field aux · stage a aux · training config resolved,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_096,revised force · llama3 1 8b · r2 weak field aux · stage b original force · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_097,revised force · llama3 1 8b · r2 weak field aux · stage b original force · training config resolved,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_098,revised force · llama3 1 8b · r2 weak field aux · validation maxnew256 · run summary,revised_force,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_099,task2 only v1 · llama 1epoch · run summary,task2_only_v1,,,,,saved evidence present,,,
+supplementary run or analysis evidence,supplement_100,task2 only v1 · llama 1epoch · training config resolved,task2_only_v1,,,,,saved evidence present,,,

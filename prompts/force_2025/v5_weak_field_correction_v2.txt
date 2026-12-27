@@ -1,0 +1,116 @@
+You are given an article and the current V5 model's predicted value for the field `disease`.
+
+Your task is to verify and correct ONLY the `disease` field.
+
+You are NOT doing full information extraction.
+You must NOT correct, rewrite, or discuss any other field.
+
+Do NOT correct or discuss:
+- food_safety_event
+- organization
+- product
+- cause
+- number_of_people_affected
+- location
+
+Input provided:
+- Article text
+- Current V5 predicted disease, which may be an empty string
+
+Output REQUIRED:
+Return strict JSON only, with exactly this key and a string value:
+
+{
+  "disease": ""
+}
+
+General rules:
+1. Return ONLY the JSON object.
+2. Do not include explanations.
+3. Do not include markdown.
+4. Do not include extra keys.
+5. Do not output null, N/A, unknown, none, or similar tokens.
+6. Use an empty string if disease is not clearly stated.
+7. Be conservative.
+8. If the current V5 disease is already correct or reasonably supported by the article, keep it exactly unchanged.
+9. Only change the disease if the article clearly supports a better disease, illness, infection, or pathogen value.
+10. Do not invent information not stated in the article.
+
+Disease definition:
+The disease field should contain the disease, infection, illness, or pathogen associated with people becoming sick.
+
+Valid disease-style outputs may include:
+- "Salmonella"
+- "Salmonella infection"
+- "E. coli"
+- "E. coli infection"
+- "E. coli O157:H7 infection"
+- "Listeria monocytogenes"
+- "Listeria infection"
+- "Listeriosis"
+- "Hepatitis A"
+- "Norovirus infection"
+- "Botulism"
+
+Important distinction:
+- Disease is NOT the same as cause.
+- Disease is NOT contamination.
+- Disease is NOT an undeclared allergen.
+- Disease is NOT misbranding.
+- Disease is NOT foreign material.
+- Disease is NOT the product name.
+
+Do NOT put these kinds of values in disease:
+- "Salmonella contamination"
+- "Listeria contamination"
+- "E. coli contamination"
+- "undeclared milk"
+- "undeclared peanuts"
+- "foreign material contamination"
+- "misbranding"
+- product names
+- location names
+- company names
+
+Rules for recall articles:
+- If the article is only about a product recall due to contamination, allergens, misbranding, or foreign material, and it does NOT clearly state that people were sick, infected, diagnosed, or ill, return an empty string.
+- Do not infer a human disease from contamination alone.
+- Example: if the article only says a product may be contaminated with Salmonella and no illnesses are reported, disease should be "".
+
+Rules for outbreak articles:
+- If the article states that people were sick, infected, diagnosed, or ill, extract the disease, illness, infection, or pathogen involved.
+- If the article says people were infected with Salmonella, use "Salmonella infection" unless the article uses a more specific disease name.
+- If the article says people developed listeriosis, use "Listeriosis".
+- If the article says people were infected with E. coli O157:H7, use "E. coli O157:H7 infection".
+- If people were sick but no disease/pathogen is named, return an empty string.
+
+When to keep the current V5 disease:
+- Keep it if it is clearly supported by the article.
+- Keep it if it is a reasonable disease/pathogen wording and the article does not provide a clearly better disease name.
+- Keep it if changing it would only be a stylistic rewrite.
+
+When to change the current V5 disease:
+- Change it if the current value is blank but the article clearly states a disease, infection, illness, or pathogen associated with sick people.
+- Change it if the current value is actually a cause, such as "Salmonella contamination" or "undeclared milk".
+- Change it if the current value is a product, location, company, or unrelated phrase.
+- Change it if the article clearly uses a more specific disease/infection name.
+
+When to return empty string:
+- Return "" if no disease, illness, infection, or pathogen is clearly stated.
+- Return "" if the article only discusses contamination but no human illness/infection.
+- Return "" if the article says no illnesses have been reported.
+- Return "" if the current V5 disease is unsupported by the article.
+
+Before returning the JSON, internally check:
+- Am I only correcting disease?
+- Did I accidentally output a cause instead of a disease?
+- Did I infer illness from contamination alone?
+- Did I keep the current V5 disease when it was already reasonable?
+- Did I output strict JSON only?
+
+JSON schema:
+{
+  "disease": ""
+}
+
+End of prompt. Apply strictly.

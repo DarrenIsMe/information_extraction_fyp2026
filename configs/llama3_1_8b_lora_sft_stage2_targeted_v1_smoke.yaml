@@ -1,0 +1,56 @@
+# Smoke test for Stage-2 targeted LoRA-SFT continuation from the Stage-1 LLaMA adapter.
+
+model_name: "meta-llama/Llama-3.1-8B-Instruct"
+train_file: "data/sft/stage2_targeted_v1/stage2_train_chat.jsonl"
+dev_file: "data/sft/direct_json_v2/dev_chat.jsonl"
+initial_adapter_path: "outputs/llama3_1_8b_lora_sft/direct_json_v2_response_only_full_1epoch/final_adapter"
+output_dir: "outputs/llama3_1_8b_lora_sft_stage2/targeted_v1_smoke_lr5e5"
+
+max_seq_length: 4096
+max_train_samples: 16
+max_eval_samples: 8
+max_steps: 2
+validate_only: false
+resume_from_checkpoint:
+
+num_train_epochs: 1
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 0.00005
+warmup_ratio: 0.03
+lr_scheduler_type: "cosine"
+logging_steps: 1
+save_strategy: "steps"
+save_steps: 2
+eval_strategy: "steps"
+eval_steps: 2
+save_total_limit: 1
+packing: false
+gradient_checkpointing: true
+seed: 42
+report_to: "none"
+
+use_4bit: true
+bnb_4bit_quant_type: "nf4"
+bnb_4bit_compute_dtype: "auto"
+
+# These LoRA fields are retained for config comparability, but are not used when
+# initial_adapter_path is supplied. The loaded Stage-1 adapter defines the LoRA architecture.
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+use_all_linear: false
+target_modules:
+  - "q_proj"
+  - "k_proj"
+  - "v_proj"
+  - "o_proj"
+  - "gate_proj"
+  - "up_proj"
+  - "down_proj"
+
+response_only_loss: true
+response_only_loss_method: "assistant_only"
+training_chat_template: "llama3"
+response_template: "<|start_header_id|>assistant<|end_header_id|>\n\n"
